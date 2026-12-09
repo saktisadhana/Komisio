@@ -1,0 +1,119 @@
+# Komisio — Backend
+
+Backend aplikasi **Komisio: Pelacakan Pesanan Komisi Gambar**
+Proyek Akhir Pemrograman Web (ET234305) — Kelompok 10: Sakti, Dappa, Nasar, Naoval
+
+Stack: **Express 5 · TypeScript · Prisma 7 · PostgreSQL** (lokal lewat Docker atau Neon)
+
+## Dokumentasi
+
+| File                                                   | Isi                                                                     |
+| ------------------------------------------------------ | ----------------------------------------------------------------------- |
+| [`docs/01-proses-bisnis.md`](docs/01-proses-bisnis.md) | Aktor, diagram status, aksi per status, aturan slot, transaksi T1–T3    |
+| [`docs/02-erd.md`](docs/02-erd.md)                     | ERD 9 tabel, relasi, dan alasan setiap keputusan desain                 |
+| [`docs/03-kontrak-api.md`](docs/03-kontrak-api.md)     | Draf kontrak API: format JSON, kode status, daftar endpoint per anggota |
+
+## Struktur folder
+
+```
+komisio-backend/
+├── prisma/
+│   ├── schema.prisma          # 9 model + 6 enum
+│   ├── migrations/            # file SQL migration (dibuat Prisma)
+│   └── seed.ts                # data awal untuk development & demo
+├── prisma.config.ts           # konfigurasi Prisma 7 (URL database, seed)
+├── src/
+│   ├── index.ts               # titik masuk: menyalakan server
+│   ├── app.ts                 # setup Express: cors, json, router, error handler
+│   ├── lib/prisma.ts          # satu PrismaClient yang dipakai bersama
+│   ├── routes/index.ts        # router utama /api (tiap anggota menambah router di sini)
+│   ├── middlewares/
+│   │   └── error-handler.ts   # semua error → JSON { success:false, message, details }
+│   ├── utils/http-error.ts    # throw new HttpError(409, "Slot penuh")
+│   └── generated/prisma/      # hasil `prisma generate` (tidak di-commit)
+├── uploads/                   # preview WIP, bukti transfer, file final
+├── docs/
+├── docker-compose.yml         # PostgreSQL 16 lokal
+└── .env.example
+```
+
+Folder yang akan ditambahkan anggota lain: `src/routes/*.ts`, `src/controllers/`, `src/services/`, `src/middlewares/auth.ts`.
+
+## Cara menjalankan
+
+```bash
+
+# 0. Clone repo dan masuk ke folder backend
+git clone https://github.com/saktisadhana/Komisio.git
+cd Komisio/backend
+
+# 1. Buat file .env
+cp .env.example .env          # lalu sesuaikan DATABASE_URL
+
+# 2. Install dependency (otomatis menjalankan prisma generate)
+npm install
+
+# 3. Siapkan database — pilih salah satu
+docker compose up -d          # Pilihan A: PostgreSQL lokal
+#   atau buat database di Neon  # Pilihan B
+
+# 4. Buat tabel dari migration
+npx prisma migrate dev
+
+# 5. Isi data awal
+npx prisma db seed
+
+# 6. Jalankan server
+npm run dev                   # http://localhost:3000/api/health
+```
+
+Reset database ke kondisi awal (hapus semua data, jalankan ulang migration): `npx prisma migrate reset`, lalu `npx prisma db seed`.
+Lihat isi tabel lewat browser: `npx prisma studio`.
+
+## Akun seed
+
+Semua password: **`password123`**
+
+| Nama           | Email             | Role  | Slot                   |
+| -------------- | ----------------- | ----- | ---------------------- |
+| Rina Ilustrasi | rina@komisio.test | ARTIS | 5 / 6 (masih ada sisa) |
+| Bima Art       | bima@komisio.test | ARTIS | 2 / 2 (**penuh**)      |
+| Andi Pratama   | andi@komisio.test | BUYER | —                      |
+| Sari Lestari   | sari@komisio.test | BUYER | —                      |
+| Dewi Anggraini | dewi@komisio.test | BUYER | —                      |
+
+## Pesanan seed untuk skenario uji
+
+Seed berisi 13 pesanan di **kedelapan** status. Beberapa disiapkan khusus untuk skenario uji di brief:
+
+| Skenario uji                 | Pesanan seed                                                                                                    | Yang dicoba                                                                                                  |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Alur berhasil                | **"OC aku versi armor"** (Andi → Rina, Halfbody + Background, DIAJUKAN)                                         | Rina terima → Andi unggah DP → Rina verifikasi → 4 tahap disetujui → pelunasan → unduh. Slot Rina 5 → 6 → 5. |
+| Negatif: slot penuh          | **"Stiker chibi teman"** (Dewi → Bima, DIAJUKAN)                                                                | Bima menerima → ditolak "Slot penuh", status tetap DIAJUKAN, slot tetap 2.                                   |
+| Negatif: kuota revisi habis  | **"Couple art anniversary"** (Andi → Rina, Halfbody kuota 2, sudah 2× revisi di LINEART)                        | Andi minta revisi ketiga → ditolak, status tetap MENUNGGU_REVIEW.                                            |
+| Negatif: permintaan berulang | **"Couple art anniversary"** atau **"Pin-up poster"**                                                           | Kirim `approve` dua kali → kedua 409, tahap naik sekali.                                                     |
+| Negatif: akses sebelum lunas | **"Headshot vtuber"** (Sari, MENUNGGU_PELUNASAN)                                                                | Sari unduh file final → 403.                                                                                 |
+| Setujui otomatis             | **"Pin-up poster"** (Sari → Bima, batasReview sudah lewat)                                                      | Bima menekan Setujui otomatis → berhasil.                                                                    |
+| Dashboard: Terlambat         | **"Fanart kelompok band"** (9 hari di PEWARNAAN, target 4) dan **"Karakter RPG"** (4 hari di LINEART, target 3) | Muncul sebagai Terlambat.                                                                                    |
+
+## Catatan teknis
+
+- **Prisma 7** memakai `prisma.config.ts` (URL database tidak lagi ditulis di `schema.prisma`) dan wajib memakai driver adapter `@prisma/adapter-pg` (lihat `src/lib/prisma.ts`).
+- Untuk T1, update slot bersyarat bisa ditulis tanpa SQL mentah memakai _field reference_:
+  ```ts
+  const r = await tx.user.updateMany({
+    where: { id: artisId, slotTerpakai: { lt: tx.user.fields.slotMaks } },
+    data: { slotTerpakai: { increment: 1 } },
+  });
+  if (r.count === 0) throw new HttpError(409, "Slot penuh");
+  ```
+- Kolom `Decimal` dikembalikan Prisma sebagai objek `Decimal` dan menjadi **string** di JSON. Frontend memakai `Number(x)`.
+
+## Kontribusi anggota
+
+| Anggota       | Bagian                                                                                                                |
+| ------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Naoval        | System design & database: proses bisnis, ERD, Prisma schema, migration, seed, struktur repo backend, draf kontrak API |
+| Nasar         | Backend business logic: autentikasi JWT, role, aksi status, transaksi T1–T3, log                                      |
+| Sakti / Dappa | Frontend React (nama menyusul sesuai pembagian)                                                                       |
+| Sakti / Dappa | API pendukung, dashboard, pengujian, README (nama menyusul sesuai pembagian)                                          |

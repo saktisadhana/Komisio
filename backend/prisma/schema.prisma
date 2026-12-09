@@ -1,0 +1,231 @@
+// =====================================================================
+// Komisio — Prisma Schema
+// 9 tabel: User, Paket, AddOn, Kategori, Order, OrderAddOn,
+//          ProgressUpdate, Pembayaran, LogAktivitas
+// =====================================================================
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  // URL database diambil dari prisma.config.ts (Prisma 7)
+}
+
+// ---------------------------------------------------------------------
+// ENUM — daftar nilai yang boleh dipakai. Database menolak nilai lain.
+// ---------------------------------------------------------------------
+
+enum Role {
+  ARTIS
+  BUYER
+}
+
+enum StatusOrder {
+  DIAJUKAN
+  MENUNGGU_DP
+  DIKERJAKAN
+  MENUNGGU_REVIEW
+  MENUNGGU_PELUNASAN
+  SELESAI
+  DITOLAK
+  DIBATALKAN
+}
+
+enum Tahap {
+  SKETSA
+  LINEART
+  PEWARNAAN
+  FINAL
+}
+
+enum Keputusan {
+  MENUNGGU
+  SETUJU
+  REVISI
+}
+
+enum JenisPembayaran {
+  DP
+  PELUNASAN
+}
+
+enum StatusPembayaran {
+  MENUNGGU
+  TERVERIFIKASI
+  DITOLAK
+}
+
+// ---------------------------------------------------------------------
+// 1. User — artis dan pembeli dalam satu tabel, dibedakan oleh role
+// ---------------------------------------------------------------------
+model User {
+  id           Int      @id @default(autoincrement())
+  nama         String
+  email        String   @unique
+  password     String // disimpan dalam bentuk hash bcrypt, bukan teks asli
+  role         Role
+  slotMaks     Int      @default(0) // hanya bermakna untuk ARTIS
+  slotTerpakai Int      @default(0) // hanya bermakna untuk ARTIS
+  createdAt    DateTime @default(now())
+
+  paket         Paket[]
+  addOns        AddOn[]
+  ordersAsBuyer Order[]        @relation("BuyerOrders")
+  ordersAsArtis Order[]        @relation("ArtisOrders")
+  logs          LogAktivitas[]
+}
+
+// ---------------------------------------------------------------------
+// 2. Paket — Headshot / Halfbody / Fullbody milik seorang artis
+// ---------------------------------------------------------------------
+model Paket {
+  id                  Int     @id @default(autoincrement())
+  artisId             Int
+  nama                String
+  harga               Decimal @db.Decimal(12, 2)
+  kuotaRevisiPerTahap Int
+  targetHariPerTahap  Int
+  persenDP            Int     @default(50) // besar DP dalam persen dari totalHarga
+
+  artis  User    @relation(fields: [artisId], references: [id])
+  orders Order[]
+
+  @@index([artisId])
+}
+
+// ---------------------------------------------------------------------
+// 3. AddOn — tambahan seperti Background, Karakter tambahan
+// ---------------------------------------------------------------------
+model AddOn {
+  id      Int     @id @default(autoincrement())
+  artisId Int
+  nama    String
+  harga   Decimal @db.Decimal(12, 2)
+
+  artis  User         @relation(fields: [artisId], references: [id])
+  orders OrderAddOn[]
+
+  @@index([artisId])
+}
+
+// ---------------------------------------------------------------------
+// 4. Kategori — gaya gambar (Anime, Semi-realis, Chibi)
+// ---------------------------------------------------------------------
+model Kategori {
+  id   Int    @id @default(autoincrement())
+  nama String @unique
+
+  orders Order[]
+}
+
+// ---------------------------------------------------------------------
+// 5. Order — pesanan (tabel INDUK)
+// ---------------------------------------------------------------------
+model Order {
+  id               Int         @id @default(autoincrement())
+  judul            String
+  buyerId          Int
+  artisId          Int
+  paketId          Int
+  kategoriId       Int
+  hargaSaatPesan   Decimal     @db.Decimal(12, 2) // salinan harga paket saat dipesan
+  totalHarga       Decimal     @db.Decimal(12, 2) // paket + semua add-on, dihitung di backend
+  status           StatusOrder @default(DIAJUKAN)
+  tahap            Tahap       @default(SKETSA)
+  deskripsiBrief   String
+  batasDP          DateTime? // diisi saat artis menerima pesanan (T1)
+  batasReview      DateTime? // diisi saat artis mengunggah WIP
+  fileFinalPath    String? // diisi saat file final diunggah
+  tahapDimulaiPada DateTime? // diisi saat DP diverifikasi, diperbarui setiap tahap maju
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  buyer      User             @relation("BuyerOrders", fields: [buyerId], references: [id])
+  artis      User             @relation("ArtisOrders", fields: [artisId], references: [id])
+  paket      Paket            @relation(fields: [paketId], references: [id])
+  kategori   Kategori         @relation(fields: [kategoriId], references: [id])
+  addOns     OrderAddOn[]
+  progress   ProgressUpdate[]
+  pembayaran Pembayaran[]
+  logs       LogAktivitas[]
+
+  @@index([status])
+  @@index([artisId, status])
+  @@index([buyerId])
+  @@index([kategoriId])
+}
+
+// ---------------------------------------------------------------------
+// 6. OrderAddOn — TABEL PENGHUBUNG many-to-many Order <-> AddOn
+// ---------------------------------------------------------------------
+model OrderAddOn {
+  orderId        Int
+  addOnId        Int
+  jumlah         Int     @default(1)
+  hargaSaatPesan Decimal @db.Decimal(12, 2) // salinan harga add-on saat dipesan
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  addOn AddOn @relation(fields: [addOnId], references: [id])
+
+  @@id([orderId, addOnId]) // satu add-on hanya muncul sekali per pesanan
+}
+
+// ---------------------------------------------------------------------
+// 7. ProgressUpdate — setiap WIP yang diunggah artis (tabel DETAIL)
+//    Jumlah revisi = COUNT baris dengan keputusan REVISI pada tahap yang sama
+// ---------------------------------------------------------------------
+model ProgressUpdate {
+  id                Int       @id @default(autoincrement())
+  orderId           Int
+  tahap             Tahap
+  gambarPreviewPath String
+  catatanArtis      String?
+  keputusan         Keputusan @default(MENUNGGU)
+  catatanBuyer      String?
+  createdAt         DateTime  @default(now())
+  diputuskanPada    DateTime? // waktu pembeli menekan Setujui / Minta revisi
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId, tahap])
+}
+
+// ---------------------------------------------------------------------
+// 8. Pembayaran — DP dan pelunasan
+// ---------------------------------------------------------------------
+model Pembayaran {
+  id               Int              @id @default(autoincrement())
+  orderId          Int
+  jenis            JenisPembayaran
+  nominal          Decimal          @db.Decimal(12, 2)
+  nomorReferensi   String           @unique // satu bukti transfer tidak bisa dipakai dua kali
+  buktiPath        String
+  status           StatusPembayaran @default(MENUNGGU)
+  createdAt        DateTime         @default(now())
+  diverifikasiPada DateTime?
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+}
+
+// ---------------------------------------------------------------------
+// 9. LogAktivitas — catatan setiap aksi penting pada pesanan
+// ---------------------------------------------------------------------
+model LogAktivitas {
+  id         Int          @id @default(autoincrement())
+  orderId    Int
+  userId     Int
+  aksi       String
+  statusLama StatusOrder?
+  statusBaru StatusOrder?
+  waktu      DateTime     @default(now())
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id])
+
+  @@index([orderId])
+}
