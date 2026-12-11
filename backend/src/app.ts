@@ -7,7 +7,10 @@ export const app = express();
 
 app.use(cors({ origin: process.env.FRONTEND_URL ?? "http://localhost:5173" }));
 app.use(express.json());
-app.use("/uploads", express.static("uploads")); // hanya untuk preview; file final lewat endpoint khusus
+// Gambar WIP dan bukti transfer bisa dibuka langsung (nama file acak, tidak bisa ditebak).
+// Folder uploads/final SENGAJA tidak dibuka: file final hanya lewat GET /api/orders/:id/final.
+app.use("/uploads/preview", express.static("uploads/preview"));
+app.use("/uploads/bukti", express.static("uploads/bukti"));
 
 app.use("/api", router);
 

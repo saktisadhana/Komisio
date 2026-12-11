@@ -12,6 +12,7 @@ Stack: **Express 5 · TypeScript · Prisma 7 · PostgreSQL** (lokal lewat Docker
 | [`docs/01-proses-bisnis.md`](docs/01-proses-bisnis.md) | Aktor, diagram status, aksi per status, aturan slot, transaksi T1–T3    |
 | [`docs/02-erd.md`](docs/02-erd.md)                     | ERD 9 tabel, relasi, dan alasan setiap keputusan desain                 |
 | [`docs/03-kontrak-api.md`](docs/03-kontrak-api.md)     | Draf kontrak API: format JSON, kode status, daftar endpoint per anggota |
+| [`docs/04-backend-business-logic.md`](docs/04-backend-business-logic.md) | Bagian Nasar: fitur yang dibangun, file baru, hubungan dengan fondasi Naoval, hasil uji |
 
 ## Struktur folder
 
@@ -37,7 +38,25 @@ komisio-backend/
 └── .env.example
 ```
 
-Folder yang akan ditambahkan anggota lain: `src/routes/*.ts`, `src/controllers/`, `src/services/`, `src/middlewares/auth.ts`.
+Sudah ditambahkan (Nasar):
+
+```
+src/
+├── types/express.d.ts              # req.user = { id, role }
+├── utils/jwt.ts                    # signToken / verifyToken
+├── middlewares/auth.ts             # requireAuth, requireRole("ARTIS" | "BUYER")
+├── lib/upload.ts                   # multer: bukti / gambar / fileFinal
+├── services/order.helpers.ts       # cek pemilik, update status bersyarat, slot, log, hitung DP
+├── controllers/
+│   ├── auth.controller.ts          # register, login, me
+│   ├── order.controller.ts         # daftar, detail, buat, ubah pesanan
+│   ├── order-action.controller.ts  # accept [T1], reject, cancel, progress, approve [T2], revise, auto-approve, final
+│   └── payment.controller.ts       # unggah bukti, verifikasi DP / pelunasan [T3], tolak bukti
+└── routes/auth.routes.ts, order.routes.ts
+```
+
+Masih untuk anggota lain: router `/packages`, `/addons`, `/categories`, `/options`, `/dashboard`.
+Untuk dashboard, fungsi `filterDariQuery()` di `order.controller.ts` bisa dipakai ulang supaya filternya sama dengan `GET /orders`.
 
 ## Cara menjalankan
 

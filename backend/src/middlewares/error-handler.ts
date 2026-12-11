@@ -1,14 +1,30 @@
 import type { ErrorRequestHandler } from "express";
+import multer from "multer";
 import { Prisma } from "../generated/prisma/client";
+import { hapusUploadRequest } from "../lib/upload";
 import { HttpError } from "../utils/http-error";
 
 // Semua error berakhir di sini dan dikirim dengan format yang sama:
 //   { "success": false, "message": "...", "details": ... }
-export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
+export const errorHandler: ErrorRequestHandler = async (err, req, res, _next) => {
+  // Request gagal → file yang sudah terlanjur diunggah dihapus lagi
+  await hapusUploadRequest(req);
+
   if (err instanceof HttpError) {
     return res
       .status(err.status)
       .json({ success: false, message: err.message, details: err.details ?? null });
+  }
+
+  // Error dari multer: file terlalu besar, field tidak dikenal, dll.
+  if (err instanceof multer.MulterError) {
+    const pesan = err.code === "LIMIT_FILE_SIZE" ? "Ukuran file maksimal 10 MB" : `Upload gagal: ${err.message}`;
+    return res.status(400).json({ success: false, message: pesan, details: err.field ? { [err.field]: pesan } : null });
+  }
+
+  // JSON body rusak (misalnya kurang tanda kutip)
+  if (err instanceof SyntaxError && "body" in err) {
+    return res.status(400).json({ success: false, message: "Format JSON tidak valid", details: null });
   }
 
   // P2002 = pelanggaran @unique, misalnya email atau nomorReferensi sudah dipakai

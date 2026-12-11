@@ -62,9 +62,18 @@ Untuk error validasi, `details` berisi daftar field yang salah:
 
 | Method | Path | Role | Body / Keterangan |
 |---|---|---|---|
-| POST | `/auth/register` | publik | `{ nama, email, password, role }` |
-| POST | `/auth/login` | publik | `{ email, password }` → `{ token, user: { id, nama, email, role } }` |
-| GET | `/auth/me` | login | data user yang sedang login |
+| POST | `/auth/register` | publik | `{ nama, email, password, role, slotMaks? }` → 201 `{ token, user }` |
+| POST | `/auth/login` | publik | `{ email, password }` → `{ token, user }` |
+| GET | `/auth/me` | login | `user` yang sedang login |
+
+`user` = `{ id, nama, email, role, slotMaks, slotTerpakai, createdAt }` (password tidak pernah dikirim).
+
+Aturan validasi register:
+- `nama` wajib, `email` format valid dan belum terdaftar (sudah terdaftar → **409**), `password` minimal 8 karakter, `role` = `ARTIS` / `BUYER`.
+- `slotMaks` hanya untuk `ARTIS`: bilangan bulat 1–20, default **3** jika tidak dikirim. Untuk `BUYER` diabaikan (selalu 0).
+- Email disimpan dalam huruf kecil.
+
+Login gagal (email tidak ada atau password salah) → **401** "Email atau password salah". Token berlaku **1 hari**.
 
 ### 4.2 Pesanan (CRUD) — *Nasar + Anggota 4*
 
@@ -117,6 +126,29 @@ Untuk error validasi, `details` berisi daftar field yang salah:
 | POST | `/orders/:id/revise` | BUYER | `{ catatanBuyer }` | MENUNGGU_REVIEW → DIKERJAKAN (tahap sama) |
 | POST | `/orders/:id/auto-approve` | ARTIS | — | sama seperti approve, hanya jika `batasReview` lewat |
 | GET | `/orders/:id/final` | BUYER pemilik | — | unduh file penuh, hanya jika `SELESAI` (selain itu 403) |
+
+#### Aturan aksi yang sudah diimplementasikan (Nasar)
+
+| Hal | Aturan |
+|---|---|
+| Kepemilikan | Setiap endpoint `/orders/:id/...` mengecek pemilik: pembeli = `buyerId`, artis = `artisId`. Bukan pemilik → **403**, pesanan tidak ada → **404**, `:id` bukan angka → **400**. |
+| Status salah | Aksi di status yang tidak sesuai → **409** dengan pesan status sekarang dan status yang dibutuhkan. |
+| Aksi ganda | Perpindahan status memakai update bersyarat (`WHERE status = ...`) di dalam transaksi. Permintaan kedua / bersamaan → **409**, tidak ada perubahan ganda. |
+| Batas DP | `batasDP` = waktu diterima + **2 hari**. |
+| Batas review | `batasReview` = waktu WIP diunggah + **3 hari**. Dikosongkan lagi setelah pembeli memutuskan. |
+| Nominal pembayaran | Dihitung backend, tidak dikirim frontend. DP = `totalHarga × Paket.persenDP / 100` (dibulatkan). Pelunasan = `totalHarga − DP terverifikasi`. |
+| Unggah bukti | Ditolak **409** jika masih ada bukti jenis yang sama berstatus MENUNGGU, atau `nomorReferensi` sudah pernah dipakai (termasuk bukti yang ditolak). |
+| Batalkan | Pembeli: `DIAJUKAN`, atau `DIKERJAKAN` + tahap `SKETSA` (DP hangus, slot kembali). Artis: `MENUNGGU_DP` setelah `batasDP` lewat **dan** tidak ada bukti DP yang belum diperiksa (slot kembali). Selain itu **409**. |
+| Revisi | `catatanBuyer` wajib. Kuota habis (`jumlah REVISI tahap ini ≥ kuotaRevisiPerTahap`) → **409**. |
+| Unggah WIP | `gambar` wajib. `fileFinal` wajib di tahap FINAL dan ditolak di tahap lain. |
+| File | `bukti` & `gambar`: jpg/jpeg/png/webp. `fileFinal`: jpg/jpeg/png/webp/zip/psd/pdf. Maks 10 MB. Nama file diacak. Request yang gagal menghapus lagi file yang sudah terunggah. |
+| Akses file | `/uploads/preview/*` dan `/uploads/bukti/*` bisa dibuka langsung. `/uploads/final/*` **tidak**; hanya lewat `GET /orders/:id/final`. |
+| Respons aksi | `data` = pesanan terbaru setelah aksi (atau pembayaran, untuk unggah/tolak bukti). |
+
+Nama `aksi` di `LogAktivitas`: `BUAT_PESANAN`, `UBAH_PESANAN`, `TERIMA_PESANAN`, `TOLAK_PESANAN`,
+`BATALKAN_PESANAN`, `BATALKAN_DP_HANGUS`, `BATALKAN_DP_LEWAT`, `UNGGAH_BUKTI_DP`, `UNGGAH_BUKTI_PELUNASAN`,
+`VERIFIKASI_DP`, `VERIFIKASI_PELUNASAN`, `TOLAK_BUKTI_DP`, `TOLAK_BUKTI_PELUNASAN`, `UNGGAH_WIP_<TAHAP>`,
+`SETUJUI_WIP_<TAHAP>`, `SETUJUI_OTOMATIS_<TAHAP>`, `MINTA_REVISI_<TAHAP>`.
 
 ### 4.4 Data pendukung (CRUD) — *Anggota 4*
 

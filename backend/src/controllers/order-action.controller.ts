@@ -1,0 +1,312 @@
+import { access } from "node:fs/promises";
+import path from "node:path";
+import type { RequestHandler, Response } from "express";
+import type { Order, StatusOrder } from "../generated/prisma/client";
+import { prisma } from "../lib/prisma";
+import { ambilFile, pathDb } from "../lib/upload";
+import {
+  BATAS_DP_HARI,
+  BATAS_REVIEW_HARI,
+  URUTAN_TAHAP,
+  ambilPesananMilik,
+  catatLog,
+  hariLagi,
+  kembalikanSlot,
+  labelStatus,
+  pakaiSlot,
+  parseId,
+  pastikanStatus,
+  ubahStatusBersyarat,
+} from "../services/order.helpers";
+import { HttpError } from "../utils/http-error";
+
+/** Kirim kondisi pesanan terbaru setelah aksi berhasil. */
+async function kirimPesanan(res: Response, id: number, message: string) {
+  const data = await prisma.order.findUnique({ where: { id } });
+  res.json({ success: true, message, data });
+}
+
+// ---------------------------------------------------------------------
+// POST /orders/:id/accept — ARTIS menerima pesanan [T1]
+// ---------------------------------------------------------------------
+export const terimaPesanan: RequestHandler = async (req, res) => {
+  const id = parseId(req.params.id);
+  const order = await ambilPesananMilik(id, req.user!);
+  pastikanStatus(order, ["DIAJUKAN"], "menerima pesanan");
+
+  await prisma.$transaction(async (tx) => {
+    // (1) slot +1 hanya jika masih ada sisa → kalau penuh, 409 dan tidak ada yang berubah
+    await pakaiSlot(tx, order.artisId);
+    // (2) DIAJUKAN → MENUNGGU_DP, isi batas DP
+    await ubahStatusBersyarat(tx, id, { status: "DIAJUKAN" }, { status: "MENUNGGU_DP", batasDP: hariLagi(BATAS_DP_HARI) });
+    // (3) log
+    await catatLog(tx, { orderId: id, userId: req.user!.id, aksi: "TERIMA_PESANAN", statusLama: "DIAJUKAN", statusBaru: "MENUNGGU_DP" });
+  });
+
+  await kirimPesanan(res, id, "Pesanan diterima. Menunggu pembeli membayar DP.");
+};
+
+// ---------------------------------------------------------------------
+// POST /orders/:id/reject — ARTIS menolak pesanan
+// ---------------------------------------------------------------------
+export const tolakPesanan: RequestHandler = async (req, res) => {
+  const id = parseId(req.params.id);
+  const order = await ambilPesananMilik(id, req.user!);
+  pastikanStatus(order, ["DIAJUKAN"], "menolak pesanan");
+
+  await prisma.$transaction(async (tx) => {
+    await ubahStatusBersyarat(tx, id, { status: "DIAJUKAN" }, { status: "DITOLAK" });
+    await catatLog(tx, { orderId: id, userId: req.user!.id, aksi: "TOLAK_PESANAN", statusLama: "DIAJUKAN", statusBaru: "DITOLAK" });
+  });
+
+  await kirimPesanan(res, id, "Pesanan ditolak");
+};
+
+// ---------------------------------------------------------------------
+// POST /orders/:id/cancel — pembatalan oleh pembeli atau artis
+//   Pembeli : DIAJUKAN                    → slot tidak berubah
+//   Pembeli : DIKERJAKAN & tahap SKETSA   → slot kembali, DP hangus
+//   Artis   : MENUNGGU_DP & batasDP lewat → slot kembali
+// ---------------------------------------------------------------------
+export const batalkanPesanan: RequestHandler = async (req, res) => {
+  const id = parseId(req.params.id);
+  const user = req.user!;
+  const order = await ambilPesananMilik(id, user);
+
+  let aksi: string;
+  let syarat: Parameters<typeof ubahStatusBersyarat>[2];
+  let pakaiSlotSebelumnya: boolean;
+
+  if (user.role === "BUYER" && order.status === "DIAJUKAN") {
+    aksi = "BATALKAN_PESANAN";
+    syarat = { status: "DIAJUKAN" };
+    pakaiSlotSebelumnya = false;
+  } else if (user.role === "BUYER" && order.status === "DIKERJAKAN") {
+    if (order.tahap !== "SKETSA") {
+      throw new HttpError(409, "Pesanan hanya bisa dibatalkan pembeli selama tahap SKETSA");
+    }
+    aksi = "BATALKAN_DP_HANGUS";
+    syarat = { status: "DIKERJAKAN", tahap: "SKETSA" };
+    pakaiSlotSebelumnya = true;
+  } else if (user.role === "ARTIS" && order.status === "MENUNGGU_DP") {
+    if (!order.batasDP || order.batasDP > new Date()) {
+      throw new HttpError(409, "Pesanan baru bisa dibatalkan setelah batas pembayaran DP lewat");
+    }
+    const adaBuktiMenunggu = await prisma.pembayaran.count({
+      where: { orderId: id, jenis: "DP", status: "MENUNGGU" },
+    });
+    if (adaBuktiMenunggu > 0) {
+      throw new HttpError(409, "Pembeli sudah mengunggah bukti DP. Verifikasi atau tolak bukti itu dulu.");
+    }
+    aksi = "BATALKAN_DP_LEWAT";
+    syarat = { status: "MENUNGGU_DP" };
+    pakaiSlotSebelumnya = true;
+  } else {
+    throw new HttpError(
+      409,
+      `Pesanan berstatus ${labelStatus(order.status)} tidak bisa dibatalkan oleh ${user.role === "BUYER" ? "pembeli" : "artis"}`,
+    );
+  }
+
+  await prisma.$transaction(async (tx) => {
+    await ubahStatusBersyarat(tx, id, syarat, { status: "DIBATALKAN" });
+    if (pakaiSlotSebelumnya) await kembalikanSlot(tx, order.artisId);
+    await catatLog(tx, { orderId: id, userId: user.id, aksi, statusLama: order.status, statusBaru: "DIBATALKAN" });
+  });
+
+  await kirimPesanan(res, id, "Pesanan dibatalkan");
+};
+
+// ---------------------------------------------------------------------
+// POST /orders/:id/progress — ARTIS mengunggah WIP tahap saat ini
+//   multipart: gambar (wajib), catatanArtis (opsional), fileFinal (wajib di tahap FINAL)
+// ---------------------------------------------------------------------
+export const unggahProgress: RequestHandler = async (req, res) => {
+  const id = parseId(req.params.id);
+  const order = await ambilPesananMilik(id, req.user!);
+  pastikanStatus(order, ["DIKERJAKAN"], "mengunggah WIP");
+
+  const gambar = ambilFile(req, "gambar");
+  const fileFinal = ambilFile(req, "fileFinal");
+  if (!gambar) throw new HttpError(400, "Input tidak valid", { gambar: "Gambar WIP wajib diunggah" });
+  if (order.tahap === "FINAL" && !fileFinal)
+    throw new HttpError(400, "Input tidak valid", { fileFinal: "Tahap FINAL wajib menyertakan file final" });
+  if (order.tahap !== "FINAL" && fileFinal)
+    throw new HttpError(400, "Input tidak valid", { fileFinal: "File final hanya diunggah pada tahap FINAL" });
+
+  const catatan = typeof req.body?.catatanArtis === "string" ? req.body.catatanArtis.trim() || null : null;
+
+  await prisma.$transaction(async (tx) => {
+    await tx.progressUpdate.create({
+      data: { orderId: id, tahap: order.tahap, gambarPreviewPath: pathDb(gambar), catatanArtis: catatan },
+    });
+    await ubahStatusBersyarat(
+      tx,
+      id,
+      { status: "DIKERJAKAN", tahap: order.tahap },
+      {
+        status: "MENUNGGU_REVIEW",
+        batasReview: hariLagi(BATAS_REVIEW_HARI),
+        ...(fileFinal ? { fileFinalPath: pathDb(fileFinal) } : {}),
+      },
+    );
+    await catatLog(tx, {
+      orderId: id,
+      userId: req.user!.id,
+      aksi: `UNGGAH_WIP_${order.tahap}`,
+      statusLama: "DIKERJAKAN",
+      statusBaru: "MENUNGGU_REVIEW",
+    });
+  });
+
+  await kirimPesanan(res, id, `WIP ${order.tahap} diunggah. Menunggu review pembeli.`);
+};
+
+/** WIP terbaru pada tahap saat ini yang masih menunggu keputusan. */
+async function wipMenunggu(order: Order) {
+  const wip = await prisma.progressUpdate.findFirst({
+    where: { orderId: order.id, tahap: order.tahap, keputusan: "MENUNGGU" },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+  });
+  if (!wip) throw new HttpError(409, "Tidak ada WIP yang menunggu keputusan");
+  return wip;
+}
+
+/**
+ * Inti T2, dipakai oleh "Setujui" (pembeli) dan "Setujui otomatis" (artis):
+ * (1) WIP → SETUJU  (2) tahap naik, atau MENUNGGU_PELUNASAN jika FINAL  (3) log
+ */
+async function setujuiWip(order: Order, userId: number, prefixAksi: string) {
+  const wip = await wipMenunggu(order);
+  const terakhir = order.tahap === "FINAL";
+  const statusBaru: StatusOrder = terakhir ? "MENUNGGU_PELUNASAN" : "DIKERJAKAN";
+  const tahapBaru = terakhir ? order.tahap : URUTAN_TAHAP[URUTAN_TAHAP.indexOf(order.tahap) + 1];
+  const sekarang = new Date();
+
+  await prisma.$transaction(async (tx) => {
+    // (1) hanya WIP yang masih MENUNGGU yang bisa disetujui → klik kedua gagal di sini
+    const r = await tx.progressUpdate.updateMany({
+      where: { id: wip.id, keputusan: "MENUNGGU" },
+      data: { keputusan: "SETUJU", diputuskanPada: sekarang },
+    });
+    if (r.count === 0) throw new HttpError(409, "WIP ini sudah diputuskan sebelumnya");
+
+    // (2) pindah tahap / status, dengan syarat status & tahap belum berubah
+    await ubahStatusBersyarat(
+      tx,
+      order.id,
+      { status: "MENUNGGU_REVIEW", tahap: order.tahap },
+      terakhir
+        ? { status: statusBaru, batasReview: null }
+        : { status: statusBaru, tahap: tahapBaru, tahapDimulaiPada: sekarang, batasReview: null },
+    );
+
+    // (3) log
+    await catatLog(tx, {
+      orderId: order.id,
+      userId,
+      aksi: `${prefixAksi}_${order.tahap}`,
+      statusLama: "MENUNGGU_REVIEW",
+      statusBaru,
+    });
+  });
+
+  return terakhir
+    ? "Tahap FINAL disetujui. Menunggu pelunasan."
+    : `Tahap ${order.tahap} disetujui. Lanjut ke tahap ${tahapBaru}.`;
+}
+
+// POST /orders/:id/approve — BUYER menyetujui WIP [T2]
+export const setujuiProgress: RequestHandler = async (req, res) => {
+  const id = parseId(req.params.id);
+  const order = await ambilPesananMilik(id, req.user!);
+  pastikanStatus(order, ["MENUNGGU_REVIEW"], "menyetujui WIP");
+
+  const pesan = await setujuiWip(order, req.user!.id, "SETUJUI_WIP");
+  await kirimPesanan(res, id, pesan);
+};
+
+// POST /orders/:id/auto-approve — ARTIS menyetujui otomatis jika batasReview lewat [T2]
+export const setujuiOtomatis: RequestHandler = async (req, res) => {
+  const id = parseId(req.params.id);
+  const order = await ambilPesananMilik(id, req.user!);
+  pastikanStatus(order, ["MENUNGGU_REVIEW"], "menyetujui otomatis");
+  if (!order.batasReview || order.batasReview > new Date()) {
+    throw new HttpError(409, "Setujui otomatis hanya bisa dilakukan setelah batas review pembeli lewat");
+  }
+
+  const pesan = await setujuiWip(order, req.user!.id, "SETUJUI_OTOMATIS");
+  await kirimPesanan(res, id, pesan);
+};
+
+// POST /orders/:id/revise — BUYER meminta revisi (selama kuota tahap ini masih ada)
+export const mintaRevisi: RequestHandler = async (req, res) => {
+  const id = parseId(req.params.id);
+  const order = await ambilPesananMilik(id, req.user!);
+  pastikanStatus(order, ["MENUNGGU_REVIEW"], "meminta revisi");
+
+  const catatanBuyer = req.body?.catatanBuyer;
+  if (typeof catatanBuyer !== "string" || catatanBuyer.trim() === "") {
+    throw new HttpError(400, "Input tidak valid", { catatanBuyer: "Jelaskan bagian yang perlu direvisi" });
+  }
+
+  const [paket, sudahRevisi] = await Promise.all([
+    prisma.paket.findUniqueOrThrow({ where: { id: order.paketId } }),
+    prisma.progressUpdate.count({ where: { orderId: id, tahap: order.tahap, keputusan: "REVISI" } }),
+  ]);
+  if (sudahRevisi >= paket.kuotaRevisiPerTahap) {
+    throw new HttpError(
+      409,
+      `Kuota revisi tahap ${order.tahap} sudah habis (${sudahRevisi}/${paket.kuotaRevisiPerTahap})`,
+    );
+  }
+
+  const wip = await wipMenunggu(order);
+  await prisma.$transaction(async (tx) => {
+    const r = await tx.progressUpdate.updateMany({
+      where: { id: wip.id, keputusan: "MENUNGGU" },
+      data: { keputusan: "REVISI", catatanBuyer: catatanBuyer.trim(), diputuskanPada: new Date() },
+    });
+    if (r.count === 0) throw new HttpError(409, "WIP ini sudah diputuskan sebelumnya");
+
+    await ubahStatusBersyarat(
+      tx,
+      id,
+      { status: "MENUNGGU_REVIEW", tahap: order.tahap },
+      { status: "DIKERJAKAN", batasReview: null },
+    );
+    await catatLog(tx, {
+      orderId: id,
+      userId: req.user!.id,
+      aksi: `MINTA_REVISI_${order.tahap}`,
+      statusLama: "MENUNGGU_REVIEW",
+      statusBaru: "DIKERJAKAN",
+    });
+  });
+
+  await kirimPesanan(
+    res,
+    id,
+    `Revisi diminta (${sudahRevisi + 1}/${paket.kuotaRevisiPerTahap} pada tahap ${order.tahap})`,
+  );
+};
+
+// GET /orders/:id/final — BUYER mengunduh file resolusi penuh, hanya jika SELESAI
+export const unduhFinal: RequestHandler = async (req, res) => {
+  const id = parseId(req.params.id);
+  const order = await ambilPesananMilik(id, req.user!);
+  if (order.status !== "SELESAI") {
+    throw new HttpError(403, "File final hanya bisa diunduh setelah pesanan Selesai (lunas)");
+  }
+  if (!order.fileFinalPath) throw new HttpError(404, "File final belum tersedia");
+
+  const folderFinal = path.resolve("uploads/final");
+  const lokasi = path.resolve(order.fileFinalPath);
+  if (!lokasi.startsWith(folderFinal + path.sep)) throw new HttpError(404, "File final tidak ditemukan di server");
+  try {
+    await access(lokasi);
+  } catch {
+    throw new HttpError(404, "File final tidak ditemukan di server");
+  }
+  res.download(lokasi, `komisio-${id}${path.extname(lokasi)}`);
+};
