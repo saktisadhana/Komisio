@@ -1,0 +1,12 @@
+.firebase/
+.firebase.auth.tmp.json
+*firebase-debug*.log
+firestore-debug.log
+ui-debug.log
+
+# Agent tooling is installed locally via the documented skills commands.
+/.agents/
+/.claude/
+
+# The active frontend is in frontend/. Keep earlier design iterations local.
+/studio/

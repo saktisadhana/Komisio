@@ -133,6 +133,9 @@ model Order {
   kategoriId       Int
   hargaSaatPesan   Decimal     @db.Decimal(12, 2) // salinan harga paket saat dipesan
   totalHarga       Decimal     @db.Decimal(12, 2) // paket + semua add-on, dihitung di backend
+  persenDPSaatPesan Int
+  kuotaRevisiSaatPesan Int
+  targetHariSaatPesan Int
   status           StatusOrder @default(DIAJUKAN)
   tahap            Tahap       @default(SKETSA)
   deskripsiBrief   String
@@ -185,6 +188,7 @@ model ProgressUpdate {
   catatanArtis      String?
   keputusan         Keputusan @default(MENUNGGU)
   catatanBuyer      String?
+  gambarRevisiPath  String?
   createdAt         DateTime  @default(now())
   diputuskanPada    DateTime? // waktu pembeli menekan Setujui / Minta revisi
 

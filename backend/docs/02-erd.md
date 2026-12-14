@@ -55,6 +55,9 @@ erDiagram
         int kategoriId FK
         decimal hargaSaatPesan
         decimal totalHarga
+        int persenDPSaatPesan
+        int kuotaRevisiSaatPesan
+        int targetHariSaatPesan
         StatusOrder status "8 nilai"
         Tahap tahap "SKETSA..FINAL"
         string deskripsiBrief
@@ -127,7 +130,7 @@ Keterangan: `PK` = primary key, `FK` = foreign key, `UK` = unique.
 | `onDelete: Cascade` pada tabel detail pesanan | Kalau sebuah Order dihapus, OrderAddOn, ProgressUpdate, Pembayaran, dan LogAktivitas miliknya ikut terhapus. |
 | `tahapDimulaiPada` di Order | Untuk mengecek **Terlambat**: `now − tahapDimulaiPada > targetHariPerTahap`. |
 | `diputuskanPada` (ProgressUpdate) dan `diverifikasiPada` (Pembayaran) | Untuk menghitung **rata-rata lama setiap tahap** di dashboard. |
-| `persenDP` di Paket (default 50) | Nominal DP dihitung backend: `totalHarga × persenDP / 100`. |
+| Persentase DP, kuota revisi, target hari | Ketentuan paket disalin ke Order saat dibuat agar perubahan katalog berlaku untuk pesanan baru. Nominal DP dihitung dari total harga dan persentase yang disalin. |
 
 ## Contoh menghitung lama tahap (untuk dashboard)
 

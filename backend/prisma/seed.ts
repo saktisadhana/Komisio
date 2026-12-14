@@ -8,6 +8,7 @@
 // =====================================================================
 import "dotenv/config";
 import bcrypt from "bcryptjs";
+import { copyFile, mkdir } from "node:fs/promises";
 import { PrismaPg } from "@prisma/adapter-pg";
 import {
   PrismaClient,
@@ -22,6 +23,11 @@ const prisma = new PrismaClient({
 
 // ---------- Helper waktu ----------
 const SEKARANG = new Date();
+
+async function seedFile(name: string, target: string) {
+  await copyFile(new URL("./fixtures/" + name, import.meta.url), target);
+  return target;
+}
 const HARI = 24 * 60 * 60 * 1000;
 /** Tanggal n hari yang lalu (n boleh pecahan, misalnya 0.5 = 12 jam lalu). */
 const hariLalu = (n: number) => new Date(SEKARANG.getTime() - n * HARI);
@@ -82,6 +88,7 @@ type OrderSeed = {
 };
 
 async function main() {
+  await Promise.all(["preview", "bukti", "final"].map(folder => mkdir("uploads/" + folder, { recursive: true })));
   await bersihkan();
   const hash = await bcrypt.hash("password123", 10);
 
@@ -278,12 +285,15 @@ async function main() {
         kategoriId: kategori.id,
         hargaSaatPesan: hargaPaket,
         totalHarga,
+        persenDPSaatPesan: paket.persenDP,
+        kuotaRevisiSaatPesan: paket.kuotaRevisiPerTahap,
+        targetHariSaatPesan: paket.targetHariPerTahap,
         status: p.status,
         tahap: p.tahap,
         deskripsiBrief: `Brief untuk "${p.judul}". Referensi dan detail karakter terlampir.`,
         batasDP: p.batasDP ?? (p.diterima !== undefined ? new Date(hariLalu(p.diterima).getTime() + 2 * HARI) : null),
         batasReview: p.batasReview ?? null,
-        fileFinalPath: p.fileFinal ? `uploads/final/order-${p.judul.toLowerCase().replace(/\s+/g, "-")}.png` : null,
+        fileFinalPath: p.fileFinal ? await seedFile("final.jpg", `uploads/final/seed-${nomorTrx}-final.jpg`) : null,
         tahapDimulaiPada: p.tahapDimulai !== undefined ? hariLalu(p.tahapDimulai) : null,
         createdAt: hariLalu(p.dibuat),
         addOns: {
@@ -302,7 +312,7 @@ async function main() {
         data: {
           orderId: order.id,
           tahap: w.tahap,
-          gambarPreviewPath: `uploads/preview/order-${order.id}-${w.tahap.toLowerCase()}-${i + 1}.jpg`,
+          gambarPreviewPath: await seedFile(w.tahap.toLowerCase() + ".jpg", `uploads/preview/seed-${order.id}-${i + 1}.jpg`),
           catatanArtis: `WIP ${w.tahap.toLowerCase()} versi ${i + 1}`,
           keputusan: w.keputusan,
           catatanBuyer: w.keputusan === "REVISI" ? "Tolong perbaiki pose tangan dan ekspresi wajah." : null,
@@ -320,7 +330,7 @@ async function main() {
           jenis: "DP",
           nominal: nominalDP,
           nomorReferensi: `TRX${nomorTrx++}`,
-          buktiPath: `uploads/bukti/order-${order.id}-dp.jpg`,
+          buktiPath: await seedFile("bukti.jpg", `uploads/bukti/seed-${order.id}-dp.jpg`),
           status: p.dpDiverifikasi !== undefined ? "TERVERIFIKASI" : "MENUNGGU",
           createdAt: hariLalu(p.dpDiunggah),
           diverifikasiPada: p.dpDiverifikasi !== undefined ? hariLalu(p.dpDiverifikasi) : null,
@@ -334,7 +344,7 @@ async function main() {
           jenis: "PELUNASAN",
           nominal: nominalPelunasan,
           nomorReferensi: `TRX${nomorTrx++}`,
-          buktiPath: `uploads/bukti/order-${order.id}-pelunasan.jpg`,
+          buktiPath: await seedFile("bukti.jpg", `uploads/bukti/seed-${order.id}-pelunasan.jpg`),
           status: p.pelunasanDiverifikasi !== undefined ? "TERVERIFIKASI" : "MENUNGGU",
           createdAt: hariLalu(p.pelunasanDiunggah),
           diverifikasiPada: p.pelunasanDiverifikasi !== undefined ? hariLalu(p.pelunasanDiverifikasi) : null,

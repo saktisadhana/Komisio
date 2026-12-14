@@ -92,4 +92,4 @@ export async function catatLog(
 
 /** Nominal DP = totalHarga × persenDP / 100, dibulatkan ke rupiah terdekat (sama dengan seed). */
 export const hitungDP = (totalHarga: Prisma.Decimal, persenDP: number) =>
-  totalHarga.mul(persenDP).div(100).toDecimalPlaces(0);
+  totalHarga.mul(persenDP).div(100).toDecimalPlaces(2);

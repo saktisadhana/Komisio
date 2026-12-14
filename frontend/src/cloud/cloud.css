@@ -1,0 +1,67 @@
+.cloud-home .paint-hero h1 {
+  font-size: clamp(30px, 4.5vw, 48px);
+}
+.cloud-home .paint-hero p { max-width: min(48%, 340px); }
+.cloud-home .sculpt { background-position: right center; }
+.cloud-feature {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.cloud-feature p, .cloud-login p { margin-top: 6px; }
+.cloud-narrow { max-width: 520px; }
+.cloud-access { max-width: 510px; }
+.cloud-login { padding: clamp(18px,4vw,33px); gap: 16px; }
+.cloud-login h1 { font-size: clamp(25px,5vw,34px); }
+.cloud-methods, .cloud-login-links {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.cloud-methods .on { background: var(--pale); color: #4931aa; }
+.cloud-login-links { justify-items: center; }
+.cloud-login-links > a:only-child { grid-column: 1 / -1; }
+.cloud-library { max-width: 950px; }
+.cloud-quota {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--pale);
+  color: #4931aa;
+}
+.cloud-quota p { color: #564684; font-size: 13px; }
+.cloud-quota progress { width: min(25%,160px); height: 7px; accent-color: var(--primary); margin-left: auto; }
+.cloud-drawings { border: 1px solid var(--line); border-radius: 14px; overflow: clip; }
+.cloud-drawing {
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+}
+.cloud-drawing + .cloud-drawing { border-top: 1px solid var(--line); }
+.cloud-drawing h2 { font-size: 17px; text-wrap: wrap; }
+.cloud-drawing a { min-height: 44px; display: grid; align-content: center; }
+.cloud-drawing a:hover { color: var(--primary); }
+.drawing-mark { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 10px; background: var(--pale); color: var(--primary); }
+.cloud-new { max-width: 520px; }
+.pc-cloud .pc-name small { color: var(--muted); }
+@media(max-width: 640px) {
+  .cloud-home .paint-hero h1 { font-size: clamp(23px,6vw,31px); }
+  .cloud-library .live-actions .outline, .cloud-library .live-actions .primary { padding-inline: 11px; }
+  .cloud-quota { gap: 8px; align-items: flex-start; padding: 12px; }
+  .cloud-quota progress { margin-top: 7px; }
+  .cloud-drawing { padding: 10px; gap: 8px; }
+  .cloud-drawing h2 { font-size: 15px; }
+  .cloud-drawing small { font-size: 11px; }
+  .drawing-mark { width: 33px; height: 33px; }
+  .pc-cloud .pc-top [data-op="download"] span { display: none; }
+  .pc-cloud .pc-top [data-op="download"] svg { display: block; width: 16px; height: 16px; }
+  .pc-cloud .pc-top .pc-cloud-save { font-size: 11px; }
+}

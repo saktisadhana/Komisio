@@ -2,6 +2,11 @@ import { Router } from "express";
 import { prisma } from "../lib/prisma";
 import { authRouter } from "./auth.routes";
 import { orderRouter } from "./order.routes";
+import { catalogRouter } from "./catalog.routes";
+import { requireAuth } from "../middlewares/auth";
+import { filterDariQuery } from "../controllers/order.controller";
+import { monitor } from "../services/monitoring";
+import { privateMedia } from "../controllers/media.controller";
 
 // Router utama. Setiap anggota menambahkan router fiturnya di sini, misalnya:
 //   router.use("/packages", paketRouter);    // Anggota 4
@@ -16,3 +21,12 @@ router.get("/health", async (_req, res) => {
 
 router.use("/auth", authRouter); // Nasar
 router.use("/orders", orderRouter); // Nasar (+ Anggota 4)
+router.use(catalogRouter);
+router.get("/media", requireAuth, privateMedia);
+
+router.get(["/dashboard", "/dashboard/summary"], requireAuth, async (req, res) => {
+  const user = req.user!;
+  const artist = user.role === "ARTIS";
+  const where = { ...filterDariQuery(req.query), ...(artist ? { artisId: user.id } : { buyerId: user.id }) };
+  res.json({ success: true, data: await monitor(where, user.id, artist) });
+});

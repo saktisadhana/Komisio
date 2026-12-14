@@ -1,0 +1,87 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Private profiles, a library of eight fixed slots, and a separate bounded
+    // binary document per slot. Library queries never load the canvas pixels.
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    function isOwner(uid) {
+      return isAuthenticated() && request.auth.uid == uid;
+    }
+    function verifiedOwner(uid) {
+      return isOwner(uid) && (request.auth.token.get('email_verified', false) == true ||
+        request.auth.token.get('phone_number', '') != '');
+    }
+    function isSlot(slot) {
+      return slot.matches('^[1-8]$');
+    }
+    function metadata(uid, slot) {
+      return /databases/$(database)/documents/users/$(uid)/drawings/$(slot);
+    }
+    function pixels(uid, slot) {
+      return /databases/$(database)/documents/users/$(uid)/drawingData/$(slot);
+    }
+    function isValidProfile() {
+      let data = request.resource.data;
+      return data.keys().hasOnly(['name', 'createdAt', 'updatedAt']) &&
+        data.name is string && data.name.size() > 0 && data.name.size() <= 80 &&
+        data.createdAt is timestamp && data.updatedAt == request.time;
+    }
+    function isValidDrawing() {
+      let data = request.resource.data;
+      return data.keys().hasOnly(['projectId', 'title', 'revision', 'byteSize', 'createdAt', 'updatedAt']) &&
+        data.projectId is string && data.projectId.matches('^[0-9a-f-]{36}$') &&
+        data.title is string && data.title.size() > 0 && data.title.size() <= 80 &&
+        data.revision is int && data.revision >= 1 && data.revision <= 1000000 &&
+        data.byteSize is int && data.byteSize > 0 && data.byteSize <= 786432 &&
+        data.createdAt is timestamp && data.updatedAt == request.time;
+    }
+    function isValidArchive() {
+      let data = request.resource.data;
+      return data.keys().hasOnly(['archive', 'revision', 'projectId']) &&
+        data.archive is bytes && data.archive.size() > 0 && data.archive.size() <= 786432 &&
+        data.revision is int && data.revision >= 1 &&
+        data.projectId is string && data.projectId.matches('^[0-9a-f-]{36}$');
+    }
+    function archiveMatches(uid, slot) {
+      let archive = getAfter(pixels(uid, slot)).data;
+      let data = request.resource.data;
+      return archive.revision == data.revision && archive.projectId == data.projectId &&
+        archive.archive.size() == data.byteSize;
+    }
+    function metadataMatches(uid, slot) {
+      let meta = getAfter(metadata(uid, slot)).data;
+      let data = request.resource.data;
+      return meta.updatedAt == request.time && meta.revision == data.revision &&
+        meta.projectId == data.projectId && meta.byteSize == data.archive.size();
+    }
+    function cooledDown() {
+      return request.time >= resource.data.updatedAt + duration.value(15, 's');
+    }
+    match /users/{uid} {
+      allow get: if verifiedOwner(uid);
+      allow create: if verifiedOwner(uid) && isValidProfile() && request.resource.data.createdAt == request.time;
+      allow update: if verifiedOwner(uid) && isValidProfile() && cooledDown() &&
+        request.resource.data.createdAt == resource.data.createdAt;
+      match /drawings/{slot} {
+        allow get: if verifiedOwner(uid) && isSlot(slot);
+        allow list: if verifiedOwner(uid) && request.query.limit <= 8;
+        allow create: if verifiedOwner(uid) && isSlot(slot) &&
+          isValidDrawing() && request.resource.data.createdAt == request.time &&
+          request.resource.data.revision == 1 && archiveMatches(uid, slot);
+        allow update: if verifiedOwner(uid) && isSlot(slot) && cooledDown() &&
+          isValidDrawing() && request.resource.data.createdAt == resource.data.createdAt &&
+          request.resource.data.projectId == resource.data.projectId &&
+          request.resource.data.revision == resource.data.revision + 1 && archiveMatches(uid, slot);
+        allow delete: if verifiedOwner(uid) && isSlot(slot) && cooledDown() && !existsAfter(pixels(uid, slot));
+      }
+      match /drawingData/{slot} {
+        allow get: if verifiedOwner(uid) && isSlot(slot);
+        allow create, update: if verifiedOwner(uid) && isSlot(slot) &&
+          isValidArchive() && metadataMatches(uid, slot);
+        allow delete: if verifiedOwner(uid) && isSlot(slot) && !existsAfter(metadata(uid, slot));
+      }
+    }
+  }
+}

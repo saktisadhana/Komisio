@@ -1,4 +1,4 @@
-import { access } from "node:fs/promises";
+import { access, readFile } from "node:fs/promises";
 import path from "node:path";
 import type { RequestHandler, Response } from "express";
 import type { Order, StatusOrder } from "../generated/prisma/client";
@@ -73,6 +73,8 @@ export const batalkanPesanan: RequestHandler = async (req, res) => {
   const user = req.user!;
   const order = await ambilPesananMilik(id, user);
 
+  if (req.method === "DELETE") pastikanStatus(order, ["DIAJUKAN"], "menghapus pengajuan");
+
   let aksi: string;
   let syarat: Parameters<typeof ubahStatusBersyarat>[2];
   let pakaiSlotSebelumnya: boolean;
@@ -110,6 +112,9 @@ export const batalkanPesanan: RequestHandler = async (req, res) => {
 
   await prisma.$transaction(async (tx) => {
     await ubahStatusBersyarat(tx, id, syarat, { status: "DIBATALKAN" });
+    if (user.role === "ARTIS" && await tx.pembayaran.count({
+      where: { orderId: id, jenis: "DP", status: "MENUNGGU" },
+    })) throw new HttpError(409, "Periksa bukti DP sebelum membatalkan pesanan.");
     if (pakaiSlotSebelumnya) await kembalikanSlot(tx, order.artisId);
     await catatLog(tx, { orderId: id, userId: user.id, aksi, statusLama: order.status, statusBaru: "DIBATALKAN" });
   });
@@ -125,6 +130,8 @@ export const unggahProgress: RequestHandler = async (req, res) => {
   const id = parseId(req.params.id);
   const order = await ambilPesananMilik(id, req.user!);
   pastikanStatus(order, ["DIKERJAKAN"], "mengunggah WIP");
+  if (req.body?.tahap && req.body.tahap !== order.tahap)
+    throw new HttpError(409, "Tahap sudah berubah. Buka ulang pesanan.");
 
   const gambar = ambilFile(req, "gambar");
   const fileFinal = ambilFile(req, "fileFinal");
@@ -137,6 +144,13 @@ export const unggahProgress: RequestHandler = async (req, res) => {
   const catatan = typeof req.body?.catatanArtis === "string" ? req.body.catatanArtis.trim() || null : null;
 
   await prisma.$transaction(async (tx) => {
+    if (req.body?.versi != null) {
+      const latest = await tx.progressUpdate.findFirst({
+        where: { orderId: id }, orderBy: { id: "desc" }, select: { id: true },
+      });
+      if (Number(req.body.versi) !== (latest?.id ?? 0))
+        throw new HttpError(409, "Ada progres baru. Buka ulang pesanan.");
+    }
     await tx.progressUpdate.create({
       data: { orderId: id, tahap: order.tahap, gambarPreviewPath: pathDb(gambar), catatanArtis: catatan },
     });
@@ -176,8 +190,10 @@ async function wipMenunggu(order: Order) {
  * Inti T2, dipakai oleh "Setujui" (pembeli) dan "Setujui otomatis" (artis):
  * (1) WIP → SETUJU  (2) tahap naik, atau MENUNGGU_PELUNASAN jika FINAL  (3) log
  */
-async function setujuiWip(order: Order, userId: number, prefixAksi: string) {
+async function setujuiWip(order: Order, userId: number, prefixAksi: string, versi?: unknown) {
   const wip = await wipMenunggu(order);
+  if (versi != null && Number(versi) !== wip.id)
+    throw new HttpError(409, "Versi ini sudah berubah. Tinjau ulang gambar terbaru.");
   const terakhir = order.tahap === "FINAL";
   const statusBaru: StatusOrder = terakhir ? "MENUNGGU_PELUNASAN" : "DIKERJAKAN";
   const tahapBaru = terakhir ? order.tahap : URUTAN_TAHAP[URUTAN_TAHAP.indexOf(order.tahap) + 1];
@@ -222,7 +238,7 @@ export const setujuiProgress: RequestHandler = async (req, res) => {
   const order = await ambilPesananMilik(id, req.user!);
   pastikanStatus(order, ["MENUNGGU_REVIEW"], "menyetujui WIP");
 
-  const pesan = await setujuiWip(order, req.user!.id, "SETUJUI_WIP");
+  const pesan = await setujuiWip(order, req.user!.id, "SETUJUI_WIP", req.body?.versi);
   await kirimPesanan(res, id, pesan);
 };
 
@@ -235,7 +251,7 @@ export const setujuiOtomatis: RequestHandler = async (req, res) => {
     throw new HttpError(409, "Setujui otomatis hanya bisa dilakukan setelah batas review pembeli lewat");
   }
 
-  const pesan = await setujuiWip(order, req.user!.id, "SETUJUI_OTOMATIS");
+  const pesan = await setujuiWip(order, req.user!.id, "SETUJUI_OTOMATIS", req.body?.versi);
   await kirimPesanan(res, id, pesan);
 };
 
@@ -250,22 +266,29 @@ export const mintaRevisi: RequestHandler = async (req, res) => {
     throw new HttpError(400, "Input tidak valid", { catatanBuyer: "Jelaskan bagian yang perlu direvisi" });
   }
 
-  const [paket, sudahRevisi] = await Promise.all([
-    prisma.paket.findUniqueOrThrow({ where: { id: order.paketId } }),
-    prisma.progressUpdate.count({ where: { orderId: id, tahap: order.tahap, keputusan: "REVISI" } }),
-  ]);
-  if (sudahRevisi >= paket.kuotaRevisiPerTahap) {
+  const sudahRevisi = await prisma.progressUpdate.count({ where: { orderId: id, tahap: order.tahap, keputusan: "REVISI" } });
+  if (sudahRevisi >= order.kuotaRevisiSaatPesan) {
     throw new HttpError(
       409,
-      `Kuota revisi tahap ${order.tahap} sudah habis (${sudahRevisi}/${paket.kuotaRevisiPerTahap})`,
+      `Kuota revisi tahap ${order.tahap} sudah habis (${sudahRevisi}/${order.kuotaRevisiSaatPesan})`,
     );
   }
 
   const wip = await wipMenunggu(order);
+  const overlay = ambilFile(req, "gambar");
+  if ((overlay || req.body?.versi != null) && Number(req.body?.versi) !== wip.id)
+    throw new HttpError(409, "Versi ini sudah berubah. Tinjau ulang gambar terbaru.");
+  if (overlay) {
+    const png = await readFile(overlay.path);
+    if (!overlay.filename.endsWith(".png") || png.length < 24 ||
+        png.subarray(0, 8).toString("hex") !== "89504e470d0a1a0a" ||
+        png.readUInt32BE(16) > 2048 || png.readUInt32BE(20) > 2048)
+      throw new HttpError(400, "Layer masukan harus berupa PNG maksimal 2048 × 2048.");
+  }
   await prisma.$transaction(async (tx) => {
     const r = await tx.progressUpdate.updateMany({
       where: { id: wip.id, keputusan: "MENUNGGU" },
-      data: { keputusan: "REVISI", catatanBuyer: catatanBuyer.trim(), diputuskanPada: new Date() },
+      data: { keputusan: "REVISI", catatanBuyer: catatanBuyer.trim(), gambarRevisiPath: overlay ? pathDb(overlay) : null, diputuskanPada: new Date() },
     });
     if (r.count === 0) throw new HttpError(409, "WIP ini sudah diputuskan sebelumnya");
 
@@ -287,7 +310,7 @@ export const mintaRevisi: RequestHandler = async (req, res) => {
   await kirimPesanan(
     res,
     id,
-    `Revisi diminta (${sudahRevisi + 1}/${paket.kuotaRevisiPerTahap} pada tahap ${order.tahap})`,
+    `Revisi diminta (${sudahRevisi + 1}/${order.kuotaRevisiSaatPesan} pada tahap ${order.tahap})`,
   );
 };
 

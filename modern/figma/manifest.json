@@ -1,0 +1,14 @@
+{
+  "name": "Komisio 07 — Modern",
+  "api": "1.0.0",
+  "main": "plugin.js",
+  "editorType": [
+    "figma"
+  ],
+  "documentAccess": "dynamic-page",
+  "networkAccess": {
+    "allowedDomains": [
+      "none"
+    ]
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "indexes": [],
+  "fieldOverrides": [
+    {"collectionGroup": "drawingData", "fieldPath": "archive", "indexes": []},
+    {"collectionGroup": "drawingData", "fieldPath": "revision", "indexes": []}
+  ]
+}

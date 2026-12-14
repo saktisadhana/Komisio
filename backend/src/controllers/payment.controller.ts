@@ -32,10 +32,9 @@ export const unggahPembayaran: RequestHandler = async (req, res) => {
   if (!nomorReferensi) errors.nomorReferensi = "Nomor referensi transfer wajib diisi";
   if (Object.keys(errors).length > 0) throw new HttpError(400, "Input tidak valid", errors);
 
-  const [menunggu, refDipakai, paket, dpTerverifikasi] = await Promise.all([
+  const [menunggu, refDipakai, dpTerverifikasi] = await Promise.all([
     prisma.pembayaran.count({ where: { orderId: id, jenis, status: "MENUNGGU" } }),
     prisma.pembayaran.findUnique({ where: { nomorReferensi } }),
-    prisma.paket.findUniqueOrThrow({ where: { id: order.paketId } }),
     prisma.pembayaran.aggregate({
       where: { orderId: id, jenis: "DP", status: "TERVERIFIKASI" },
       _sum: { nominal: true },
@@ -49,13 +48,17 @@ export const unggahPembayaran: RequestHandler = async (req, res) => {
   }
 
   const sudahDibayar = dpTerverifikasi._sum.nominal ?? new Prisma.Decimal(0);
-  const nominal = jenis === "DP" ? hitungDP(order.totalHarga, paket.persenDP) : order.totalHarga.sub(sudahDibayar);
+  const nominal = jenis === "DP" ? hitungDP(order.totalHarga, order.persenDPSaatPesan) : order.totalHarga.sub(sudahDibayar);
   // Total yang dibayar tidak boleh melebihi totalHarga
   if (nominal.lte(0) || sudahDibayar.add(nominal).gt(order.totalHarga)) {
     throw new HttpError(409, "Nominal pembayaran melebihi total harga pesanan");
   }
 
   const pembayaran = await prisma.$transaction(async (tx) => {
+    // Lock the order before checking pending payments to serialize simultaneous uploads.
+    await ubahStatusBersyarat(tx, id, { status: order.status }, { updatedAt: new Date() });
+    const pending = await tx.pembayaran.count({ where: { orderId: id, jenis, status: "MENUNGGU" } });
+    if (pending) throw new HttpError(409, `Bukti ${jenis} masih menunggu verifikasi artis`);
     const p = await tx.pembayaran.create({
       data: { orderId: id, jenis, nominal, nomorReferensi, buktiPath: pathDb(bukti!) },
     });

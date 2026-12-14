@@ -27,6 +27,7 @@ orderRouter.get("/", daftarPesanan);
 orderRouter.post("/", BUYER, buatPesanan);
 orderRouter.get("/:id", detailPesanan);
 orderRouter.patch("/:id", BUYER, ubahPesanan);
+orderRouter.delete("/:id", BUYER, batalkanPesanan);
 
 // --- Aksi perpindahan status ---
 orderRouter.post("/:id/accept", ARTIS, terimaPesanan); // T1
@@ -47,7 +48,7 @@ orderRouter.post(
   unggahProgress,
 );
 orderRouter.post("/:id/approve", BUYER, setujuiProgress); // T2
-orderRouter.post("/:id/revise", BUYER, mintaRevisi);
+orderRouter.post("/:id/revise", BUYER, upload.single("gambar"), mintaRevisi);
 orderRouter.post("/:id/auto-approve", ARTIS, setujuiOtomatis); // T2
 
 orderRouter.get("/:id/final", BUYER, unduhFinal);

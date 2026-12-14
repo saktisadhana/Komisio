@@ -55,8 +55,9 @@ src/
 └── routes/auth.routes.ts, order.routes.ts
 ```
 
-Masih untuk anggota lain: router `/packages`, `/addons`, `/categories`, `/options`, `/dashboard`.
-Untuk dashboard, fungsi `filterDariQuery()` di `order.controller.ts` bisa dipakai ulang supaya filternya sama dengan `GET /orders`.
+Katalog memakai router `/packages`, `/addons`, dan `/categories`. `GET /options` mengembalikan data pilihan form, termasuk paket dan tambahan per artis. `GET /dashboard` memakai filter yang sama dengan `GET /orders` dan menghitung rekap di seluruh hasil. Preview dan bukti transfer diambil melalui `GET /media?file=...` dengan JWT pemilik pesanan.
+
+Untuk demo dengan frontend React, lihat [README di root repositori](../README.md).
 
 ## Cara menjalankan
 

@@ -9,6 +9,7 @@ import {
   ubahStatusBersyarat,
 } from "../services/order.helpers";
 import { HttpError } from "../utils/http-error";
+import { estimate } from "../services/monitoring";
 
 // Data ringkas yang ikut di daftar pesanan
 const includeRingkas = {
@@ -111,7 +112,9 @@ export const detailPesanan: RequestHandler = async (req, res) => {
     },
   });
 
-  res.json({ success: true, message: "OK", data });
+  if (!data) throw new HttpError(404, "Pesanan tidak ditemukan");
+  const { fileFinalPath, ...order } = data;
+  res.json({ success: true, message: "OK", data: { ...order, fileFinalPath: data.status === "SELESAI" ? fileFinalPath : undefined, antrean: await estimate(data) } });
 };
 
 // POST /api/orders — pembeli membuat pesanan. Harga dihitung di backend.
@@ -182,6 +185,9 @@ export const buatPesanan: RequestHandler = async (req, res) => {
         kategoriId,
         hargaSaatPesan: paket!.harga,
         totalHarga,
+        persenDPSaatPesan: paket!.persenDP,
+        kuotaRevisiSaatPesan: paket!.kuotaRevisiPerTahap,
+        targetHariSaatPesan: paket!.targetHariPerTahap,
         addOns: {
           create: items.map((a) => ({
             addOnId: a.addOnId,
