@@ -1,4 +1,5 @@
 // The archive contains only layer pixels and properties. No account tokens or order decisions.
+import { normalizeText } from "./editor-tools.js";
 const limit = 96 * 1024 * 1024;
 export const blendModes = {
   "source-over": "Normal",
@@ -46,19 +47,21 @@ async function transfer(method, body) {
 export async function pack(layers, current, encode) {
   const files = await Promise.all(layers.map((l) => encode(l.c)));
   const manifest = layers.map(
-    ({ name, alpha, show, blend, lock, protect }, i) => ({
+    ({ name, alpha, show, blend, lock, protect, text }, i) => ({
       name,
       alpha,
       show,
       blend,
       lock,
       protect,
+      ...(normalizeText(text) ? { text: normalizeText(text) } : {}),
       size: files[i].size,
     }),
   );
   const header = new TextEncoder().encode(
     JSON.stringify({ current, manifest }),
   );
+  if (header.length + 11 >= 65536) throw Error("Metadata proyek terlalu besar.");
   const file = new Blob(
     ["KMS01", String(header.length).padStart(6, "0"), header, ...files],
     { type: "application/octet-stream" },
@@ -113,6 +116,7 @@ export async function unpack(file, decode) {
       blend: Object.hasOwn(blendModes, l.blend) ? l.blend : "source-over",
       lock: !!l.lock,
       protect: !!l.protect,
+      ...(normalizeText(l.text) ? { text: normalizeText(l.text) } : {}),
       c: await decode(png),
     });
   }

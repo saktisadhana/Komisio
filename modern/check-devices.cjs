@@ -166,7 +166,8 @@ let b;
     const sheet=document.querySelector('#sheet'),r=sheet.getBoundingClientRect(),g=sheet.getContext('2d')
     document.querySelector('#size').value=50
     document.querySelector('#size').dispatchEvent(new Event('input'))
-    document.querySelector('[data-op="color:#f24355"]').click()
+    document.querySelector('#hex').value='#f24355'
+    document.querySelector('#hex').dispatchEvent(new Event('change'))
     const target=sheet.parentElement
     const save=target.setPointerCapture
     target.setPointerCapture=()=>{}
