@@ -1,3 +1,5 @@
+> **Status 2026-12-15:** the app does not follow this document. The reference is the violet style live at https://komisio-its.web.app, defined in `modern/style.css` and `frontend/src/styles.css`. The text below records the Figma direction "Nota & Stempel + Cap", which was not built.
+
 # Komisio design: Nota & Stempel + Cap (v4)
 
 ## World

@@ -1,9 +1,24 @@
 import { useEffect, useRef, useState } from "react";
-import { AlertCircle, ArrowLeft, ArrowRight } from "lucide-react";
+import {
+  AlertCircle,
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  Copy,
+  Download,
+  ImagePlus,
+  Minus,
+  Plus,
+  X,
+} from "lucide-react";
 import { Link } from "react-router-dom";
-import { label, request } from "./api";
+import { berkas, label, MAKS_MB, request } from "./api";
 
-export function useApi(path, { interval = 0, version = 0, token } = {}) {
+/** keep: tampilkan hasil sebelumnya selagi filter baru dimuat, supaya halaman tidak berkedip. */
+export function useApi(
+  path,
+  { interval = 0, version = 0, token, keep = false } = {},
+) {
   const [state, setState] = useState({ path: null });
   const [retry, setRetry] = useState(0);
   useEffect(() => {
@@ -42,9 +57,28 @@ export function useApi(path, { interval = 0, version = 0, token } = {}) {
     };
   }, [path, interval, retry, version, token]);
   return {
-    ...(state.path === path ? state : { loading: true }),
+    ...(state.path === path
+      ? state
+      : keep && state.data
+        ? { data: state.data, meta: state.meta, stale: true }
+        : { loading: true }),
     retry: () => setRetry((n) => n + 1),
   };
+}
+
+/** Judul tab dan keterangan untuk mesin pencari. Kembali ke bawaan saat halaman ditutup. */
+export function useTitle(title, description) {
+  useEffect(() => {
+    if (!title) return;
+    const meta = document.querySelector('meta[name="description"]');
+    const before = [document.title, meta?.content];
+    document.title = title + " | Komisio";
+    if (description && meta) meta.content = description.slice(0, 160);
+    return () => {
+      document.title = before[0];
+      if (meta) meta.content = before[1];
+    };
+  }, [title, description]);
 }
 
 export function ApiState({ state, children }) {
@@ -93,13 +127,203 @@ export function Empty({ title, children }) {
   );
 }
 
-export function Field({ title, children }) {
+export function Field({ title, hint, children }) {
   return (
     <label className="field">
-      {title}
+      <span>
+        {title}
+        {hint && <small>{hint}</small>}
+      </span>
       {children}
     </label>
   );
+}
+
+export function Avatar({ artist, size = 28 }) {
+  const file = artist.profil?.avatar;
+  return (
+    <span
+      className="avatar-face"
+      style={{ width: size, height: size, fontSize: size * 0.42 }}
+      aria-hidden="true"
+    >
+      {file ? <img src={berkas(file)} alt="" /> : artist.nama[0]}
+    </span>
+  );
+}
+
+/** Status slot dengan kata-kata, bukan angka saja. */
+export function Slot({ artist }) {
+  const sisa = Math.max(0, artist.slotMaks - artist.slotTerpakai);
+  return (
+    <span className={"slot " + (sisa ? "ready" : "queue")}>
+      {sisa ? sisa + " slot tersedia" : "Slot penuh, bisa antre"}
+    </span>
+  );
+}
+
+export function Counter({ name, value, onChange, max = 20 }) {
+  const set = (next) => onChange(Math.min(max, Math.max(0, next || 0)));
+  return (
+    <span className="counter">
+      <button
+        type="button"
+        aria-label={"Kurangi " + name}
+        disabled={value <= 0}
+        onClick={() => set(value - 1)}
+      >
+        <Minus size={16} />
+      </button>
+      <input
+        aria-label={"Jumlah " + name}
+        type="number"
+        min={0}
+        max={max}
+        value={value}
+        onChange={(event) => set(Math.trunc(event.target.valueAsNumber))}
+      />
+      <button
+        type="button"
+        aria-label={"Tambah " + name}
+        disabled={value >= max}
+        onClick={() => set(value + 1)}
+      >
+        <Plus size={16} />
+      </button>
+    </span>
+  );
+}
+
+export function CopyButton({ text, children = "Salin" }) {
+  const [copied, setCopied] = useState(false);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      window.prompt("Salin teks ini:", text);
+    }
+  }
+  return (
+    <button type="button" className="text" onClick={copy}>
+      {copied ? <Check size={16} /> : <Copy size={16} />}
+      <span role="status">{copied ? "Tersalin" : children}</span>
+    </button>
+  );
+}
+
+function Thumb({ source, alt, onRemove }) {
+  const [url, setUrl] = useState(
+    typeof source === "string" ? berkas(source) : undefined,
+  );
+  useEffect(() => {
+    const next =
+      typeof source === "string" ? berkas(source) : URL.createObjectURL(source);
+    setUrl(next);
+    return () => {
+      if (next.startsWith("blob:")) URL.revokeObjectURL(next);
+    };
+  }, [source]);
+  return (
+    <li>
+      {url && <img src={url} alt={alt} />}
+      <button type="button" aria-label={"Hapus " + alt} onClick={onRemove}>
+        <X size={16} />
+      </button>
+    </li>
+  );
+}
+
+/**
+ * Pemilih gambar dengan pratinjau. `images` berisi File (dikirim bersama form)
+ * atau path di server (sudah diunggah). `onAdd` menerima File[] yang lolos pemeriksaan.
+ */
+export function ImagePicker({
+  id,
+  images,
+  max,
+  onAdd,
+  onRemove,
+  text,
+  busy,
+  describedBy,
+}) {
+  const [error, setError] = useState("");
+  const left = max - images.length;
+  function pick(event) {
+    const files = [...event.target.files];
+    event.target.value = "";
+    const valid = files.filter(
+      (file) =>
+        /^image\/(png|jpeg|webp)$/.test(file.type) &&
+        file.size <= MAKS_MB * 1024 * 1024,
+    );
+    setError(
+      valid.length < files.length
+        ? `Gunakan PNG, JPG, atau WebP maksimal ${MAKS_MB} MB.`
+        : valid.length > left
+          ? `Maksimal ${max} gambar. Sisanya tidak ditambahkan.`
+          : "",
+    );
+    if (valid.length) onAdd(valid.slice(0, left));
+  }
+  return (
+    <div className="image-picker">
+      {images.length > 0 && (
+        <ul>
+          {images.map((source, index) => (
+            <Thumb
+              key={
+                typeof source === "string"
+                  ? source
+                  : source.name + source.lastModified + index
+              }
+              source={source}
+              alt={"Gambar " + (index + 1)}
+              onRemove={() => onRemove(index)}
+            />
+          ))}
+        </ul>
+      )}
+      {left > 0 && (
+        <label className="drop">
+          <ImagePlus size={20} />
+          <span>
+            {busy ? "Mengunggah…" : text || "Pilih atau tarik gambar ke sini"}
+            <small>
+              PNG, JPG, atau WebP. Maks. {MAKS_MB} MB
+              {max > 1 &&
+                (images.length
+                  ? `, ${images.length} dari ${max} gambar`
+                  : `, sampai ${max} gambar`)}
+            </small>
+          </span>
+          <input
+            id={id}
+            type="file"
+            aria-describedby={describedBy}
+            accept="image/png,image/jpeg,image/webp"
+            multiple={max > 1}
+            disabled={busy}
+            onChange={pick}
+          />
+        </label>
+      )}
+      {error && (
+        <p className="field-error" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Unggah gambar publik milik artis. Mengembalikan path untuk disimpan di listing atau profil. */
+export async function uploadPublic(files) {
+  const body = new FormData();
+  files.forEach((file) => body.append("publik", file));
+  return (await request("gambar", { method: "POST", body })).data;
 }
 
 export function Badge({ status }) {
@@ -109,7 +333,9 @@ export function Badge({ status }) {
       ? "amber"
       : status === "DIKERJAKAN"
         ? "blue"
-        : "";
+        : ["DITOLAK", "DIBATALKAN", "KEDALUWARSA"].includes(status)
+          ? "grey"
+          : "";
   return <span className={"badge " + color}>{label(status)}</span>;
 }
 
@@ -140,7 +366,7 @@ export function Brand() {
   );
 }
 
-export function SecureImage({ file, alt }) {
+export function SecureImage({ file, alt, download }) {
   const [source, setSource] = useState(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -171,7 +397,15 @@ export function SecureImage({ file, alt }) {
   if (!file || failed)
     return <p className="media-missing">Berkas pratinjau belum tersedia.</p>;
   return source ? (
-    <img className="live-media" src={source} alt={alt} />
+    <>
+      <img className="live-media" src={source} alt={alt} />
+      {download && (
+        <a className="text" href={source} download={download}>
+          <Download size={16} />
+          Simpan gambar
+        </a>
+      )}
+    </>
   ) : (
     <p role="status">Memuat gambar…</p>
   );
@@ -232,10 +466,21 @@ export function Confirm({
       {children}
       <Notice error={error} />
       <div className="live-actions">
-        <button className="outline" autoFocus disabled={busy} onClick={onClose}>
+        <button
+          type="button"
+          className="outline"
+          autoFocus
+          disabled={busy}
+          onClick={onClose}
+        >
           Kembali
         </button>
-        <button className="primary" disabled={busy} onClick={onConfirm}>
+        <button
+          type="button"
+          className="primary"
+          disabled={busy}
+          onClick={onConfirm}
+        >
           {busy ? "Memproses…" : confirmLabel}
         </button>
       </div>

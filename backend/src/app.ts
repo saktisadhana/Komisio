@@ -12,15 +12,29 @@ app.get("/paint", (_req, res) => {
   res.sendFile(fileURLToPath(new URL("../../modern/Komisio.html", import.meta.url)));
 });
 
-app.use(cors({ origin: process.env.FRONTEND_URL ?? "http://localhost:5173" }));
-app.use(express.json());
+// FRONTEND_URL boleh berisi beberapa alamat, dipisah koma.
+app.use(
+  cors({
+    origin: (process.env.FRONTEND_URL ?? "http://localhost:5173").split(","),
+    exposedHeaders: "Content-Disposition", // nama file saat mengunduh hasil akhir
+    maxAge: 86400,
+  }),
+);
+app.use(express.json({ limit: "200kb" })); // kode profil artis bisa sampai 90 ribu karakter
+// Respons API bergantung pada siapa yang login, jadi CDN tidak boleh menyimpannya bersama.
+// Gambar publik (/api/berkas) mengganti header ini sendiri.
+app.use("/api", (_req, res, next) => {
+  res.set("Cache-Control", "private, no-cache");
+  next();
+});
 app.use("/api", router);
 
 // Serve the built React app on the same origin as the API for the localhost demo.
 const frontend = fileURLToPath(new URL("../../frontend/dist/", import.meta.url));
 const index = path.join(frontend, "index.html");
 app.use(express.static(frontend, { index: false }));
-app.get(["/", "/masuk", "/daftar", "/artis/:id", "/orders", "/orders/:id", "/orders/:id/studio", "/studio", "/dashboard", "/katalog"], (_req, res, next) => {
+// Semua alamat selain /api dilayani React Router, termasuk halaman 404-nya.
+app.get(/^\/(?!api(\/|$)).*/, (_req, res, next) => {
   if (!existsSync(index)) return next();
   res.sendFile(index);
 });

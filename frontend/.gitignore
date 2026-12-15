@@ -3,3 +3,4 @@ dist/
 dist-firebase/
 .env.*.local
 .env.local
+dist-live/

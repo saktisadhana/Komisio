@@ -4,6 +4,8 @@ const fs = require("node:fs/promises");
 const path = require("node:path");
 
 const base = process.env.KOMISIO_URL || "http://localhost:5174";
+// Server API bisa beda alamat dengan halaman (versi online).
+const server = process.env.KOMISIO_API || base;
 const evidence = process.env.KOMISIO_EVIDENCE;
 const fixtures = path.resolve(__dirname, "../backend/prisma/fixtures");
 
@@ -47,7 +49,7 @@ async function run() {
     const token = await page.evaluate(
       () => JSON.parse(sessionStorage.getItem("komisio-session")).token,
     );
-    const response = await page.request.fetch(base + "/api/" + route, {
+    const response = await page.request.fetch(server + "/api/" + route, {
       headers: { Authorization: "Bearer " + token },
       method: body ? "POST" : "GET",
       data: body,
@@ -106,19 +108,73 @@ async function run() {
     assert(initialSlot < rina.slotMaks);
 
     await buyer.goto(base + "/");
-    await buyer.getByRole("link", { name: /Rina Ilustrasi/ }).click();
-    await buyer
-      .locator(".catalog-line")
-      .filter({ hasText: "Halfbody" })
-      .getByRole("link", { name: "Pilih paket" })
+    // --- Artis membuat listing lengkap dengan pertanyaan, lalu pembeli menemukannya ---
+    await artist.goto(base + "/katalog");
+    await artist.getByRole("link", { name: "Buat listing" }).click();
+    const listingName = "Potret uji " + Date.now();
+    await artist.getByLabel("Nama listing").fill(listingName);
+    await artist.getByLabel("Harga (Rp)").fill("200000");
+    await artist.getByRole("button", { name: "Simpan draf" }).click();
+    await artist.waitForURL(/\/katalog\/listing\/\d+$/);
+    const listingId = artist.url().split("/").at(-1);
+    await api(buyer, "listings/" + listingId, 404); // draf tidak terlihat publik
+    const publish = artist.getByRole("button", { name: "Terbitkan listing" });
+    assert(await publish.isDisabled(), "draf belum lengkap tidak bisa terbit");
+    await artist.getByLabel("Gaya gambar").selectOption({ label: "Anime" });
+    await artist
+      .getByLabel("Deskripsi")
+      .fill("Satu karakter dengan latar sederhana.");
+    await artist
+      .locator(".image-picker input")
+      .setInputFiles(path.join(fixtures, "karya-1.jpg"));
+    await artist.locator(".image-picker li").waitFor();
+    // Dua gambar yang totalnya di atas batas 10 MB per permintaan harus dikecilkan otomatis.
+    const besar = await artist.evaluate(async () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 1500;
+      const g = canvas.getContext("2d");
+      const data = g.createImageData(1500, 1500);
+      for (let i = 0; i < data.data.length; i++)
+        data.data[i] = i % 4 === 3 ? 255 : Math.random() * 256;
+      g.putImageData(data, 0, 0);
+      return canvas.toDataURL("image/png").split(",")[1];
+    });
+    const buffer = Buffer.from(besar, "base64");
+    assert.ok(buffer.length * 2 > 10 * 1024 * 1024);
+    await artist.locator(".image-picker input").setInputFiles(
+      ["a", "b"].map((n) => ({ name: n + ".png", mimeType: "image/png", buffer })),
+    );
+    await artist.locator(".image-picker li").nth(2).waitFor();
+    await artist
+      .getByRole("button", { name: "Ada yang harus dihindari?" })
       .click();
-    await buyer.getByLabel("Gaya gambar").selectOption({ label: "Anime" });
+    await artist.getByRole("button", { name: "Hapus pertanyaan 3" }).click();
+    await publish.click();
+    await artist.getByText("Listing tampil di Jelajah.").waitFor();
+    await screenshot(artist, "00-editor-listing");
+
+    await buyer.getByLabel("Cari listing, gaya, atau artis").fill(listingName);
+    await buyer.getByRole("heading", { name: /^1 listing/ }).waitFor();
+    await screenshot(buyer, "00-hasil-cari");
+    await buyer.getByRole("link", { name: listingName }).click();
+    await buyer.getByRole("link", { name: "Pesan listing ini" }).click();
     const title = "Laras di taman";
     await buyer.getByLabel("Judul pesanan").fill(title);
+    await buyer.getByRole("button", { name: "Ajukan pesanan" }).click();
     await buyer
-      .getByLabel("Brief untuk artis")
+      .getByRole("alert")
+      .getByText("Project-mu tentang apa?: wajib diisi.")
+      .waitFor();
+    await buyer
+      .getByLabel("Project-mu tentang apa?")
       .fill("Potret karakter dengan latar bunga dan jaket ungu.");
-    await buyer.getByLabel("Jumlah Background").fill("1");
+    await buyer
+      .locator(".image-picker input")
+      .setInputFiles([
+        path.join(fixtures, "sketsa.jpg"),
+        path.join(fixtures, "lineart.jpg"),
+      ]);
+    await buyer.getByRole("button", { name: "Tambah Background" }).click();
     await screenshot(buyer, "01-brief-mobile");
     await buyer.getByRole("button", { name: "Ajukan pesanan" }).click();
     await buyer.waitForURL(/\/orders\/\d+$/);
@@ -132,7 +188,16 @@ async function run() {
       Number(order.hargaSaatPesan) + Number(order.addOns[0].hargaSaatPesan),
     );
     assert.equal(order.logs.at(-1).aksi, "BUAT_PESANAN");
+    assert.match(order.jawaban[0].jawaban, /jaket ungu/);
+    assert.equal(order.jawaban[1].gambar.length, 2);
+    await api(
+      sari,
+      "media?" + new URLSearchParams({ file: order.jawaban[1].gambar[0] }),
+      404,
+    );
     await open(artist, id);
+    await artist.getByAltText("Referensi 2").waitFor();
+    await screenshot(artist, "01-brief-artis");
     await confirm(artist, "Terima pesanan");
     await state(artist, "Menunggu DP");
     assert.equal(
@@ -142,14 +207,15 @@ async function run() {
 
     async function pay(kind) {
       await open(buyer, id);
-      await buyer.getByRole("button", { name: "Unggah bukti " + kind }).click();
+      await buyer.getByRole("radio", { name: /Transfer ke artis/ }).check();
+      await buyer.getByAltText("QRIS Rina Ilustrasi (contoh)").waitFor();
       await buyer
         .getByLabel("Nomor referensi")
         .fill("QA-" + kind + "-" + Date.now());
       await buyer
-        .getByLabel("Bukti transfer")
+        .locator(".image-picker input")
         .setInputFiles(path.join(fixtures, "bukti.jpg"));
-      await buyer.getByRole("button", { name: "Kirim", exact: true }).click();
+      await buyer.getByRole("button", { name: "Kirim bukti" }).click();
       await buyer.getByText("Bukti sudah dikirim.", { exact: false }).waitFor();
       await open(artist, id);
       await artist
@@ -158,7 +224,20 @@ async function run() {
       await confirm(artist, "Verifikasi bukti", "Verifikasi");
       await state(artist, kind === "DP" ? "Dikerjakan" : "Selesai");
     }
-    await pay("DP");
+    // DP: QRIS, ganti ke virtual account, lalu bayar lewat mode latihan tanpa verifikasi artis.
+    await open(buyer, id);
+    await buyer.getByRole("button", { name: /^Bayar Rp/ }).click();
+    await buyer.getByAltText(/^Kode QRIS/).waitFor();
+    await screenshot(buyer, "01-qris-mobile");
+    await buyer.getByRole("button", { name: "Ganti metode" }).click();
+    await buyer.getByRole("radio", { name: /Virtual account/ }).check();
+    await buyer.getByRole("radio", { name: "BNI", exact: true }).check();
+    await buyer.getByRole("button", { name: /^Bayar Rp/ }).click();
+    await buyer.getByText("Nomor virtual account BNI").waitFor();
+    await buyer
+      .getByRole("button", { name: "Simulasikan pembayaran berhasil" })
+      .click();
+    await state(buyer, "Dikerjakan");
 
     await artist.getByRole("link", { name: "Buka kanvas" }).click();
     await artist
@@ -229,7 +308,7 @@ async function run() {
     const buyerToken = await buyer.evaluate(
       () => JSON.parse(sessionStorage.getItem("komisio-session")).token,
     );
-    const finalURL = base + "/api/orders/" + id + "/final";
+    const finalURL = server + "/api/orders/" + id + "/final";
     const response = await buyer.request.get(finalURL, {
       headers: { Authorization: "Bearer " + buyerToken },
     });
@@ -306,9 +385,43 @@ async function run() {
     );
     await screenshot(artist, "07-dashboard-filter");
 
+    // --- Profil dengan kode sendiri: tampil, tetapi terkurung di sandbox ---
+    await artist.goto(base + "/profil?bagian=kode");
+    const before = await artist.getByLabel("Kode HTML").inputValue();
+    async function saveCode(html) {
+      await artist.getByLabel("Kode HTML").fill(html);
+      await artist.getByRole("button", { name: "Simpan profil" }).click();
+      await artist.getByText("Profil disimpan.").waitFor();
+    }
+    await saveCode(
+      `<h2>Halaman uji</h2><p id="hasil"></p><a href="https://contoh.test/">Situs lain</a> <a href="/listing/${listingId}">Pesan</a>
+<script>
+(async () => {
+  const hasil = [];
+  try { sessionStorage.length; hasil.push("BOCOR sesi"); } catch { hasil.push("sesi aman"); }
+  try { parent.document.title; hasil.push("BOCOR dom"); } catch { hasil.push("dom aman"); }
+  await fetch("/api/options").then(() => hasil.push("BOCOR jaringan"), () => hasil.push("jaringan aman"));
+  document.getElementById("hasil").textContent = hasil.join(", ");
+})();
+</script>`,
+    );
+    await buyer.goto(base + "/artis/" + rina.id);
+    const page = buyer.frameLocator(".creator-frame");
+    await page.getByText("sesi aman, dom aman, jaringan aman").waitFor();
+    await page.getByRole("link", { name: "Situs lain" }).click();
+    const leave = buyer.getByRole("dialog", { name: "Buka contoh.test?" });
+    await leave.getByRole("button", { name: "Kembali" }).click();
+    await page.getByRole("link", { name: "Pesan" }).click();
+    await buyer.waitForURL("**/listing/" + listingId);
+    await saveCode(before);
+    await artist.goto(base + "/katalog");
+    await artist.getByRole("button", { name: "Tutup " + listingName }).click();
+    await artist.getByText(listingName + " ditutup", { exact: false }).waitFor();
+    await api(buyer, "listings/" + listingId, 404);
+
     assert.deepEqual(errors, []);
     console.log(
-      "Lulus: pesanan + add-on, status dan transaksi DP/pelunasan, studio dua peran, empat tahap, file final, isolasi akun, slot penuh, kuota habis, permintaan ganda, rekap lintas halaman.",
+      "Lulus: buat listing, cari, brief + referensi, QRIS/VA latihan, transfer manual, profil sandbox, add-on, status dan transaksi DP/pelunasan, studio dua peran, empat tahap, file final, isolasi akun, slot penuh, kuota habis, permintaan ganda, rekap lintas halaman.",
     );
   } finally {
     await browser.close();

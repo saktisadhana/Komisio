@@ -7,11 +7,18 @@ export const emulated = import.meta.env.VITE_FIREBASE_EMULATORS === "true" &&
 export const firebase = initializeApp(emulated ? { ...config, projectId: "demo-komisio" } : config);
 export const auth = getAuth(firebase);
 
+auth.languageCode = "id"; // bahasa email verifikasi dan atur ulang sandi
 if (emulated) {
   connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
 }
 
 export const realSmsEnabled = import.meta.env.VITE_FIREBASE_SMS_ENABLED === "true";
+
+/** Tombol "Lanjut" di halaman Firebase kembali ke sini. Alamat lokal belum tentu diizinkan Firebase. */
+export const tautanKembali = () =>
+  location.hostname === "localhost" || location.hostname === "127.0.0.1"
+    ? undefined
+    : { url: location.origin + import.meta.env.BASE_URL + "masuk" };
 
 export function canUseLibrary(user) {
   return Boolean(user?.emailVerified || user?.phoneNumber);
@@ -20,6 +27,9 @@ export function canUseLibrary(user) {
 export function displayError(error) {
   const messages = {
     "auth/invalid-credential": "Email atau kata sandi tidak cocok.",
+    "auth/wrong-password": "Email atau kata sandi tidak cocok.",
+    "auth/user-not-found": "Email atau kata sandi tidak cocok.",
+    "auth/user-disabled": "Akun ini dinonaktifkan. Hubungi pengelola Komisio lewat halaman Kontak.",
     "auth/email-already-in-use": "Email ini sudah terdaftar. Masuk dengan metode awal atau atur ulang kata sandi.",
     "auth/account-exists-with-different-credential": "Email ini sudah terdaftar dengan metode lain. Gunakan metode masuk sebelumnya.",
     "auth/weak-password": "Gunakan kata sandi minimal delapan karakter.",

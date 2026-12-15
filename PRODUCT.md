@@ -34,13 +34,13 @@ Komisio claims all three of these at once:
 - There are two branching decisions: the artist accepts or rejects the order, and the buyer approves the WIP or asks for a revision.
 - Deadlines:
   - **DP deadline:** once it passes, the artist may cancel the order.
-  - **Review deadline:** once it passes, the artist may auto-approve. Both are checked when the button is clicked, so there's no cron job.
+  - **Review deadline:** once it passes, the artist may auto-approve. Both are checked when the button is clicked, so no order changes status on its own. A scheduled job only sends reminders before each deadline.
   - **Target days per stage:** orders past it show as "Terlambat" (late).
 - Estimated finish = queue position × average stage duration. When there's no history yet, it falls back to the package's target days.
 - The dashboard refreshes by polling. Its totals are calculated in the database using the same filters as the list page.
 
 ## Capabilities and Constraints
-- Database: 9 tables (User, Paket, AddOn, Order, OrderAddOn, ProgressUpdate, Pembayaran, Kategori, LogAktivitas). Money columns use Decimal. The price is copied onto the order when it's created.
+- Database: 18 tables (User, ProfilArtis, MetodeBayar, Paket, AddOn, Order, OrderAddOn, ProgressUpdate, Pembayaran, Kategori, LogAktivitas, Notifikasi, LanggananPush, Pesan, Ulasan, Laporan, Pengembalian, LogAdmin). Money columns use Decimal. The price is copied onto the order when it's created.
 - Three transactions:
   - **T1, accept:** an UPDATE that only succeeds while a slot is free.
   - **T2, approve WIP:** returns 409 if the same approval is sent twice.
@@ -48,7 +48,14 @@ Komisio claims all three of these at once:
   - Cancelling also runs as a transaction.
 - The full file download returns 403 until the order is Selesai and belongs to the buyer. A transfer reference number can only be used once.
 - Every page shows loading, empty and error states, plus the API's validation messages.
-- Out of scope: a payment gateway, resolving disputes, and more than one artist per order.
+- Payments: QRIS and virtual account through Midtrans are verified automatically; direct transfer to the artist is checked by the artist. Gateway money stops in the platform's Midtrans account.
+- Listings carry artist-written questions, including image references. The answers are copied onto the order.
+- Artist profiles may include the artist's own images, HTML, CSS and JavaScript, always inside a sandboxed iframe.
+- One Firebase account covers the marketplace and the cloud studio. Email must be verified. Admins are created from the command line, never by sign-up.
+- Buyer and artist talk inside the order. After completion the buyer can leave one editable review, shown with their first name.
+- Admins answer reports, close accounts, take down listings, hide reviews, cancel orders and record refunds. Every action needs a reason and is logged. Recording a refund does not move money.
+- Notifications show in the app and, if switched on, on the device. There are no email notifications.
+- Out of scope: automatic payout to artists, automatic refunds, and more than one artist per order.
 
 ## Brand Commitments
 - Name: **Komisio**. Tagline: an interactive, creative commission site, made by artists for artists ("akhirnya ada site yang bagus untuk kita para artis").

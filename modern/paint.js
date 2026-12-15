@@ -380,7 +380,7 @@ async function init(root, route, arg, controller, source, project, integration) 
     let c = canvas(),
       img =
         typeof v === "string"
-          ? await fetch("/api/media?" + new URLSearchParams({ file: v }), {
+          ? await fetch((integration?.server ?? "") + "/api/media?" + new URLSearchParams({ file: v }), {
               headers: { Authorization: "Bearer " + session.token }, signal,
             }).then(async (response) => {
               if (!response.ok) throw Error("Berkas pratinjau belum tersedia.");

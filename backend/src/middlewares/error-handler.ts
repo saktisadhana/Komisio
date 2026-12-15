@@ -1,7 +1,7 @@
 import type { ErrorRequestHandler } from "express";
 import multer from "multer";
 import { Prisma } from "../generated/prisma/client";
-import { hapusUploadRequest } from "../lib/upload";
+import { hapusUploadRequest, UKURAN_MAKS_MB } from "../lib/upload";
 import { HttpError } from "../utils/http-error";
 
 // Semua error berakhir di sini dan dikirim dengan format yang sama:
@@ -18,7 +18,7 @@ export const errorHandler: ErrorRequestHandler = async (err, req, res, _next) =>
 
   // Error dari multer: file terlalu besar, field tidak dikenal, dll.
   if (err instanceof multer.MulterError) {
-    const pesan = err.code === "LIMIT_FILE_SIZE" ? "Ukuran file maksimal 10 MB" : `Upload gagal: ${err.message}`;
+    const pesan = err.code === "LIMIT_FILE_SIZE" ? `Ukuran file maksimal ${UKURAN_MAKS_MB} MB` : err.code === "LIMIT_FILE_COUNT" ? "Maksimal 20 gambar per pesanan" : `Upload gagal: ${err.message}`;
     return res.status(400).json({ success: false, message: pesan, details: err.field ? { [err.field]: pesan } : null });
   }
 

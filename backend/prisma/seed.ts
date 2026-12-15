@@ -4,18 +4,21 @@
 //
 // Isi: 3 kategori, 2 artis, 3 pembeli, paket & add-on tiap artis,
 //      13 pesanan di semua status, lengkap dengan WIP, pembayaran, dan log.
-// Semua akun memakai password: password123
+// Semua akun memakai password: password123, atau isi SEED_PASSWORD
 // =====================================================================
 import "dotenv/config";
 import bcrypt from "bcryptjs";
-import { copyFile, mkdir } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
+import QRCode from "qrcode";
 import { PrismaPg } from "@prisma/adapter-pg";
 import {
   PrismaClient,
   type StatusOrder,
   type Tahap,
   type Keputusan,
+  type Prisma,
 } from "../src/generated/prisma/client";
+import { simpan } from "../src/lib/berkas";
 
 const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }),
@@ -25,7 +28,7 @@ const prisma = new PrismaClient({
 const SEKARANG = new Date();
 
 async function seedFile(name: string, target: string) {
-  await copyFile(new URL("./fixtures/" + name, import.meta.url), target);
+  await simpan(target, await readFile(new URL("./fixtures/" + name, import.meta.url)));
   return target;
 }
 const HARI = 24 * 60 * 60 * 1000;
@@ -47,18 +50,25 @@ const STATUS_PAKAI_SLOT: StatusOrder[] = [
 
 async function bersihkan() {
   // Urutan hapus: tabel anak dulu, baru tabel induk (supaya foreign key tidak menolak)
+  await prisma.logAdmin.deleteMany();
+  await prisma.laporan.deleteMany();
+  await prisma.pengembalian.deleteMany();
+  await prisma.ulasan.deleteMany();
+  await prisma.pesan.deleteMany();
   await prisma.logAktivitas.deleteMany();
   await prisma.pembayaran.deleteMany();
   await prisma.progressUpdate.deleteMany();
   await prisma.orderAddOn.deleteMany();
   await prisma.order.deleteMany();
   await prisma.addOn.deleteMany();
+  await prisma.metodeBayar.deleteMany();
+  await prisma.profilArtis.deleteMany();
   await prisma.paket.deleteMany();
   await prisma.kategori.deleteMany();
   await prisma.user.deleteMany();
   // Reset nomor id agar selalu mulai dari 1 setiap kali seed dijalankan
   await prisma.$executeRawUnsafe(
-    `TRUNCATE "LogAktivitas","Pembayaran","ProgressUpdate","OrderAddOn","Order","AddOn","Paket","Kategori","User" RESTART IDENTITY CASCADE`,
+    `TRUNCATE "LogAktivitas","Pembayaran","ProgressUpdate","OrderAddOn","Order","AddOn","MetodeBayar","ProfilArtis","Paket","Kategori","User" RESTART IDENTITY CASCADE`,
   );
 }
 
@@ -87,10 +97,110 @@ type OrderSeed = {
   akhir?: { aksi: string; oleh: "ARTIS" | "BUYER"; pada: number }; // untuk DITOLAK / DIBATALKAN
 };
 
+// ---------- Pertanyaan brief dan jawabannya ----------
+type Tanya = { id: string; teks: string; tipe: "TEKS" | "PILIHAN" | "GAMBAR"; wajib: boolean; opsi: string[] };
+const tanya = (id: string, teks: string, tipe: Tanya["tipe"], wajib = true, opsi: string[] = []): Tanya => ({ id, teks, tipe, wajib, opsi });
+const PERTANYAAN = {
+  avatar: [
+    tanya("ide", "Siapa atau apa yang ingin digambar?", "TEKS"),
+    tanya("ref", "Unggah foto atau gambar referensi", "GAMBAR", false),
+    tanya("pakai", "Gambarnya dipakai untuk apa?", "PILIHAN", true, ["Foto profil", "Stiker", "Kado", "Lainnya"]),
+  ],
+  karakter: [
+    tanya("ide", "Project-mu tentang apa?", "TEKS"),
+    tanya("ref", "Unggah referensi karakter, pose, atau suasana", "GAMBAR", false),
+    tanya("pakai", "Gambarnya dipakai untuk apa?", "PILIHAN", true, ["Koleksi pribadi", "Kado", "Game atau cerita", "Cetak"]),
+    tanya("hindari", "Ada yang harus dihindari?", "TEKS", false),
+  ],
+};
+const IDE: Record<string, string> = {
+  "OC aku versi armor": "Ksatria perempuan berambut pendek dengan armor perak dan jubah hijau tua. Pose siaga, tangan kanan memegang gagang pedang.",
+  "Avatar Discord": "Aku versi chibi pakai hoodie ungu dan headphone. Ekspresinya mengantuk tapi senang.",
+  "Ilustrasi karakter game": "Penyihir api untuk game indie kami. Umur sekitar 20 tahun, jubah merah bata, tongkat dari akar pohon.",
+  "Couple art anniversary": "Aku dan pasangan di teras kafe saat hujan. Dia berkacamata, aku berambut ikal sebahu.",
+  "Headshot vtuber": "Model vtuber bertema rubah dengan telinga oranye dan mata kuning. Tersenyum ke kamera.",
+  "Fanart kelompok band": "Vokalis band di atas panggung dengan lampu biru. Rambut dicat merah, jaket kulit.",
+  "Potret keluarga": "Ayah, ibu, dan adik di ruang tamu. Suasananya hangat seperti foto Lebaran.",
+  "Logo maskot toko": "Maskot toko roti berbentuk beruang yang membawa baguette.",
+  "Gambar OC fantasy": "Elf pemanah dengan tato daun di pipi. Latar hutan berkabut.",
+  "Karakter RPG": "Pencuri lincah dengan syal panjang, sedang duduk di atap kota.",
+  "Pin-up poster": "Pilot tahun 1940-an berdiri di depan pesawat, gaya poster lama.",
+  "Stiker chibi teman": "Kucing hitam temanku yang suka tidur di keyboard.",
+  "Hadiah ulang tahun": "Anjing golden retriever pakai topi ulang tahun.",
+};
+async function jawabanSeed(pertanyaan: Prisma.JsonValue, judul: string, buyerId: number) {
+  const file = `uploads/referensi/u${buyerId}-seed-${judul.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.jpg`;
+  await seedFile("sketsa.jpg", file);
+  return (pertanyaan as Tanya[]).map((t) => ({
+    ...t,
+    jawaban: t.tipe === "TEKS" ? (t.id === "ide" ? IDE[judul] : "") : t.tipe === "PILIHAN" ? t.opsi[0] : "",
+    gambar: t.tipe === "GAMBAR" ? [file] : [],
+  }));
+}
+
+/** Contoh profil dengan kode sendiri: meja stiker yang bisa digeser. */
+const PROFIL_STIKER = (gambar: string[]) => ({
+  html: `<h2>Meja gambar Rina</h2>
+<p>Geser stikernya. Susun sesukamu.</p>
+${gambar.map((g, i) => `<img class="stiker s${i + 1}" src="/api/berkas/${g.split("/").pop()}" alt="Karya Rina ${i + 1}" draggable="false">`).join("\n")}
+<a class="tombol" href="/listing/2">Pesan halfbody</a>`,
+  css: `body {
+  min-height: 460px;
+  padding: 28px;
+  color: #43220f;
+  background: #ffe9c9 radial-gradient(#f0b878 1.5px, transparent 2px) 0 0 / 22px 22px;
+  font-family: Georgia, serif;
+}
+h2 { font-size: 34px; margin: 0 0 4px; }
+.stiker {
+  position: absolute;
+  width: min(34vw, 300px);
+  border: 10px solid #fff;
+  border-radius: 6px;
+  box-shadow: 0 8px 18px #7a3d1440;
+  cursor: grab;
+  touch-action: none;
+}
+.s1 { left: 5%; top: 120px; rotate: -5deg; }
+.s2 { left: 36%; top: 170px; rotate: 3deg; }
+.s3 { left: 63%; top: 105px; rotate: 7deg; }
+.tombol {
+  position: absolute;
+  right: 28px;
+  bottom: 24px;
+  padding: 12px 18px;
+  border-radius: 8px;
+  background: #43220f;
+  color: #fff;
+  text-decoration: none;
+}
+@media (max-width: 600px) {
+  .stiker { width: 46vw; }
+  .s1 { left: 4%; top: 160px; }
+  .s2 { left: 46%; top: 215px; }
+  .s3 { left: 14%; top: 290px; }
+}`,
+  js: `let depan = 1;
+document.querySelectorAll(".stiker").forEach((s) => {
+  s.onpointerdown = (e) => {
+    s.setPointerCapture(e.pointerId);
+    s.style.zIndex = ++depan;
+    const x = e.clientX - s.offsetLeft, y = e.clientY - s.offsetTop;
+    s.onpointermove = (m) => {
+      s.style.left = m.clientX - x + "px";
+      s.style.top = m.clientY - y + "px";
+    };
+  };
+  s.onpointerup = () => (s.onpointermove = null);
+});`,
+});
+
 async function main() {
-  await Promise.all(["preview", "bukti", "final"].map(folder => mkdir("uploads/" + folder, { recursive: true })));
+  // Seed menghapus semua data. Di branch production, hanya boleh saat masih kosong dan dengan sandi sendiri.
+  if (process.env.NEON_BRANCH === "production" && (!process.env.SEED_PASSWORD || (await prisma.user.count())))
+    throw new Error("Seed dibatalkan: production sudah berisi akun, atau SEED_PASSWORD belum diisi.");
   await bersihkan();
-  const hash = await bcrypt.hash("password123", 10);
+  const hash = await bcrypt.hash(process.env.SEED_PASSWORD || "password123", 10);
 
   // ---------- 1. Kategori ----------
   await prisma.kategori.createMany({
@@ -107,6 +217,7 @@ async function main() {
       { nama: "Andi Pratama", email: "andi@komisio.test", password: hash, role: "BUYER" },
       { nama: "Sari Lestari", email: "sari@komisio.test", password: hash, role: "BUYER" },
       { nama: "Dewi Anggraini", email: "dewi@komisio.test", password: hash, role: "BUYER" },
+      { nama: "Admin Komisio", email: "admin@komisio.test", password: hash, role: "ADMIN" },
     ],
   });
   const users = await prisma.user.findMany();
@@ -114,17 +225,96 @@ async function main() {
   const rina = user("rina@komisio.test");
   const bima = user("bima@komisio.test");
 
-  // ---------- 3. Paket & AddOn ----------
+  // ---------- 3. Listing, profil, metode bayar, add-on ----------
+  const semuaKategori = await prisma.kategori.findMany();
+  const gaya = (nama: string) => semuaKategori.find((k) => k.nama === nama)!.id;
+  /** Salin fixtures/karya-<n>.jpg menjadi gambar publik milik artis. */
+  const karya = (artisId: number, n: number) => seedFile(`karya-${n}.jpg`, `uploads/publik/u${artisId}-seed-${n}.jpg`);
+  const [r1, r3, r4] = await Promise.all([1, 3, 4].map((n) => karya(rina.id, n)));
+  const [b2, b5, b6] = await Promise.all([2, 5, 6].map((n) => karya(bima.id, n)));
+
   await prisma.paket.createMany({
     data: [
-      { artisId: rina.id, nama: "Headshot", harga: 100000, kuotaRevisiPerTahap: 2, targetHariPerTahap: 3 },
-      { artisId: rina.id, nama: "Halfbody", harga: 200000, kuotaRevisiPerTahap: 2, targetHariPerTahap: 4 },
-      { artisId: rina.id, nama: "Fullbody", harga: 350000, kuotaRevisiPerTahap: 3, targetHariPerTahap: 5 },
-      { artisId: bima.id, nama: "Headshot", harga: 80000, kuotaRevisiPerTahap: 1, targetHariPerTahap: 2 },
-      { artisId: bima.id, nama: "Halfbody", harga: 150000, kuotaRevisiPerTahap: 2, targetHariPerTahap: 3 },
-      { artisId: bima.id, nama: "Fullbody", harga: 300000, kuotaRevisiPerTahap: 2, targetHariPerTahap: 4, persenDP: 40 },
+      {
+        artisId: rina.id, nama: "Headshot chibi untuk avatar", harga: 100000, kuotaRevisiPerTahap: 2, targetHariPerTahap: 3,
+        kategoriId: gaya("Chibi"), gambar: [r3, r1],
+        deskripsi: "Satu karakter chibi dari kepala sampai bahu, dibuat supaya tetap jelas di ukuran kecil. Cocok untuk foto profil dan stiker.",
+        termasuk: "1 karakter, kepala sampai bahu\nPNG transparan 3000 × 3000 piksel\nLatar polos satu warna",
+        hakPakai: "Pemakaian pribadi. Untuk dijual atau iklan, hubungi artis dulu.",
+        pertanyaan: PERTANYAAN.avatar,
+      },
+      {
+        artisId: rina.id, nama: "Halfbody karakter anime", harga: 200000, kuotaRevisiPerTahap: 2, targetHariPerTahap: 4,
+        kategoriId: gaya("Anime"), gambar: [r1, r4],
+        deskripsi: "Karakter orisinal atau fanart dari kepala sampai pinggang dengan pewarnaan penuh. Ceritakan sifat karaktermu supaya ekspresinya pas.",
+        termasuk: "1 karakter sampai pinggang\nPewarnaan penuh\nPNG 4000 × 4000 piksel",
+        hakPakai: "Pemakaian pribadi. Untuk dijual atau iklan, hubungi artis dulu.",
+        pertanyaan: PERTANYAAN.karakter,
+      },
+      {
+        artisId: rina.id, nama: "Fullbody gaya art nouveau", harga: 350000, kuotaRevisiPerTahap: 3, targetHariPerTahap: 5,
+        kategoriId: gaya("Semi-realis"), gambar: [r4, r1],
+        deskripsi: "Potret seluruh badan dengan ornamen bunga dan bingkai dekoratif. Cocok untuk kado, sampul, atau cetak poster.",
+        termasuk: "1 karakter seluruh badan\nOrnamen dan bingkai\nPNG dan PDF siap cetak A3",
+        hakPakai: "Pemakaian pribadi dan cetak untuk diri sendiri.",
+        pertanyaan: PERTANYAAN.karakter,
+      },
+      {
+        artisId: bima.id, nama: "Headshot maskot dan hewan", harga: 80000, kuotaRevisiPerTahap: 1, targetHariPerTahap: 2,
+        kategoriId: gaya("Chibi"), gambar: [b6, b5],
+        deskripsi: "Maskot atau hewan peliharaan dengan bentuk sederhana dan warna berani. Kirim foto hewanmu sebagai referensi.",
+        termasuk: "1 hewan atau maskot\nPNG transparan 2500 × 2500 piksel",
+        hakPakai: "Pemakaian pribadi dan komunitas.",
+        pertanyaan: PERTANYAAN.avatar,
+      },
+      {
+        artisId: bima.id, nama: "Halfbody suasana malam", harga: 150000, kuotaRevisiPerTahap: 2, targetHariPerTahap: 3,
+        kategoriId: gaya("Anime"), gambar: [b5, b2],
+        deskripsi: "Karakter setengah badan dengan cahaya lampu dan langit senja. Beri tahu tempat yang punya arti buatmu.",
+        termasuk: "1 karakter sampai pinggang\nLatar suasana sederhana\nPNG 4000 × 3000 piksel",
+        hakPakai: "Pemakaian pribadi.",
+        pertanyaan: PERTANYAAN.karakter,
+      },
+      {
+        artisId: bima.id, nama: "Fullbody dengan latar lanskap", harga: 300000, kuotaRevisiPerTahap: 2, targetHariPerTahap: 4, persenDP: 40,
+        kategoriId: gaya("Semi-realis"), gambar: [b2, b5],
+        deskripsi: "Karakter seluruh badan di pemandangan yang dilukis penuh. Cocok untuk wallpaper dan ilustrasi cerita.",
+        termasuk: "1 karakter seluruh badan\nLatar lanskap penuh\nPNG 5000 × 3000 piksel",
+        hakPakai: "Pemakaian pribadi dan komersial skala kecil (maksimal 100 cetak).",
+        pertanyaan: PERTANYAAN.karakter,
+      },
     ],
   });
+
+  await prisma.profilArtis.createMany({
+    data: [
+      {
+        artisId: rina.id, avatar: r1, banner: r4, warna: "#c2410c",
+        bio: "Suka menggambar karakter dengan ekspresi kuat dan detail bunga. Biasanya membalas brief dalam satu hari.",
+        ketentuan: "Mau: karakter orisinal, fanart, hewan peliharaan, kado.\nTidak: konten dewasa, ujaran kebencian, meniru gaya artis lain tanpa izin.",
+        galeri: [{ file: r1, judul: "Angin sore" }, { file: r3, judul: "Kucing musim semi" }, { file: r4, judul: "Lily" }],
+        ...PROFIL_STIKER([r1, r3, r4]),
+      },
+      {
+        artisId: bima.id, avatar: b6, banner: b5, warna: "#4338ca",
+        bio: "Menggambar tempat dan suasana. Paling senang dengan cahaya senja dan kota kecil.",
+        ketentuan: "Mau: maskot, lanskap, karakter dengan latar.\nTidak: mecha dan konten dewasa.",
+        galeri: [{ file: b2, judul: "Rumah di bukit" }, { file: b5, judul: "Pulang malam" }, { file: b6, judul: "Es kopi" }],
+      },
+    ],
+  });
+
+  // Data contoh. QR dan nomor rekening ini tidak bisa dipakai membayar.
+  for (const artis of [rina, bima]) {
+    const qrisPath = `uploads/qris/u${artis.id}-seed.png`;
+    await simpan(qrisPath, await QRCode.toBuffer("CONTOH KOMISIO. Bukan QRIS asli.", { margin: 2, width: 600 }));
+    await prisma.metodeBayar.createMany({
+      data: [
+        { artisId: artis.id, jenis: "QRIS", penyedia: "QRIS", atasNama: artis.nama + " (contoh)", qrisPath },
+        { artisId: artis.id, jenis: "BANK", penyedia: "Bank Contoh", nomor: "0000000000", atasNama: artis.nama + " (contoh)" },
+      ],
+    });
+  }
   await prisma.addOn.createMany({
     data: [
       { artisId: rina.id, nama: "Background", harga: 50000 },
@@ -135,7 +325,6 @@ async function main() {
   });
   const semuaPaket = await prisma.paket.findMany();
   const semuaAddOn = await prisma.addOn.findMany();
-  const semuaKategori = await prisma.kategori.findMany();
 
   // ---------- 4. Pesanan ----------
   const pesanan: OrderSeed[] = [
@@ -263,7 +452,7 @@ async function main() {
   for (const p of pesanan) {
     const buyer = user(p.buyer);
     const artis = user(p.artis);
-    const paket = semuaPaket.find((x) => x.artisId === artis.id && x.nama === p.paket)!;
+    const paket = semuaPaket.find((x) => x.artisId === artis.id && x.nama.startsWith(p.paket))!;
     const kategori = semuaKategori.find((k) => k.nama === p.kategori)!;
     const addOns = (p.addOns ?? []).map((a) => {
       const ao = semuaAddOn.find((x) => x.artisId === artis.id && x.nama === a.nama)!;
@@ -290,7 +479,9 @@ async function main() {
         targetHariSaatPesan: paket.targetHariPerTahap,
         status: p.status,
         tahap: p.tahap,
-        deskripsiBrief: `Brief untuk "${p.judul}". Referensi dan detail karakter terlampir.`,
+        deskripsiBrief: "",
+        jawaban: await jawabanSeed(paket.pertanyaan, p.judul, buyer.id),
+        hakPakaiSaatPesan: paket.hakPakai,
         batasDP: p.batasDP ?? (p.diterima !== undefined ? new Date(hariLalu(p.diterima).getTime() + 2 * HARI) : null),
         batasReview: p.batasReview ?? null,
         fileFinalPath: p.fileFinal ? await seedFile("final.jpg", `uploads/final/seed-${nomorTrx}-final.jpg`) : null,
@@ -404,6 +595,25 @@ async function main() {
     });
     await prisma.user.update({ where: { id: artis.id }, data: { slotTerpakai: terpakai } });
   }
+
+  // ---------- 6. Ulasan dan percakapan ----------
+  const selesai = await prisma.order.findMany({ where: { status: "SELESAI" }, orderBy: { id: "asc" } });
+  const ULASAN = [
+    [5, "Ekspresinya persis seperti yang aku bayangkan. Tiap tahap dikirim sesuai jadwal."],
+    [4, "Pewarnaannya bagus. Sketsa pertama agak lama, tapi revisinya cepat."],
+    [5, ""],
+  ] as const;
+  await prisma.ulasan.createMany({
+    data: selesai.map((o, i) => ({ orderId: o.id, artisId: o.artisId, nilai: ULASAN[i % 3][0], isi: ULASAN[i % 3][1], createdAt: hariLalu(i + 1) })),
+  });
+  const ditinjau = await prisma.order.findFirst({ where: { status: "MENUNGGU_REVIEW" } });
+  if (ditinjau)
+    await prisma.pesan.createMany({
+      data: [
+        { orderId: ditinjau.id, pengirimId: ditinjau.buyerId, isi: "Halo, warna rambutnya boleh sedikit lebih gelap dari referensi?", createdAt: hariLalu(1.2) },
+        { orderId: ditinjau.id, pengirimId: ditinjau.artisId, isi: "Boleh. Aku gelapkan di tahap pewarnaan, ya.", createdAt: hariLalu(1.1) },
+      ],
+    });
 
   const ringkas = await prisma.order.groupBy({ by: ["status"], _count: { _all: true }, orderBy: { status: "asc" } });
   console.log("Seed selesai. Jumlah pesanan per status:");

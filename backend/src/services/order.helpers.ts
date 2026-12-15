@@ -2,6 +2,7 @@ import { Prisma, type Order, type StatusOrder, type Tahap } from "../generated/p
 import { prisma } from "../lib/prisma";
 import type { AuthUser } from "../types/express";
 import { HttpError } from "../utils/http-error";
+import { beriTahuDariLog } from "./notifikasi";
 
 export type Tx = Prisma.TransactionClient;
 
@@ -82,14 +83,15 @@ export async function kembalikanSlot(tx: Tx, artisId: number) {
   });
 }
 
-/** Catat aksi penting ke LogAktivitas. */
+/** Catat aksi penting ke LogAktivitas, sekaligus memberi tahu pihak lain di pesanan itu. */
 export async function catatLog(
   tx: Tx,
   data: { orderId: number; userId: number; aksi: string; statusLama: StatusOrder | null; statusBaru: StatusOrder | null },
 ) {
   await tx.logAktivitas.create({ data });
+  await beriTahuDariLog(tx, data);
 }
 
 /** Nominal DP = totalHarga × persenDP / 100, dibulatkan ke rupiah terdekat (sama dengan seed). */
 export const hitungDP = (totalHarga: Prisma.Decimal, persenDP: number) =>
-  totalHarga.mul(persenDP).div(100).toDecimalPlaces(2);
+  totalHarga.mul(persenDP).div(100).toDecimalPlaces(0);

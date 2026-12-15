@@ -1,7 +1,7 @@
-import { access, readFile } from "node:fs/promises";
 import path from "node:path";
 import type { RequestHandler, Response } from "express";
 import type { Order, StatusOrder } from "../generated/prisma/client";
+import { baca } from "../lib/berkas";
 import { prisma } from "../lib/prisma";
 import { ambilFile, pathDb } from "../lib/upload";
 import {
@@ -18,6 +18,7 @@ import {
   pastikanStatus,
   ubahStatusBersyarat,
 } from "../services/order.helpers";
+import { segarkanPesanan } from "../services/pembayaran";
 import { HttpError } from "../utils/http-error";
 
 /** Kirim kondisi pesanan terbaru setelah aksi berhasil. */
@@ -94,11 +95,12 @@ export const batalkanPesanan: RequestHandler = async (req, res) => {
     if (!order.batasDP || order.batasDP > new Date()) {
       throw new HttpError(409, "Pesanan baru bisa dibatalkan setelah batas pembayaran DP lewat");
     }
+    await segarkanPesanan(id); // tagihan QRIS/VA bisa saja sudah dibayar atau kedaluwarsa
     const adaBuktiMenunggu = await prisma.pembayaran.count({
       where: { orderId: id, jenis: "DP", status: "MENUNGGU" },
     });
     if (adaBuktiMenunggu > 0) {
-      throw new HttpError(409, "Pembeli sudah mengunggah bukti DP. Verifikasi atau tolak bukti itu dulu.");
+      throw new HttpError(409, "Pembeli sedang membayar DP. Tunggu tagihannya selesai, atau periksa bukti yang sudah diunggah.");
     }
     aksi = "BATALKAN_DP_LEWAT";
     syarat = { status: "MENUNGGU_DP" };
@@ -279,7 +281,7 @@ export const mintaRevisi: RequestHandler = async (req, res) => {
   if ((overlay || req.body?.versi != null) && Number(req.body?.versi) !== wip.id)
     throw new HttpError(409, "Versi ini sudah berubah. Tinjau ulang gambar terbaru.");
   if (overlay) {
-    const png = await readFile(overlay.path);
+    const png = overlay.buffer;
     if (!overlay.filename.endsWith(".png") || png.length < 24 ||
         png.subarray(0, 8).toString("hex") !== "89504e470d0a1a0a" ||
         png.readUInt32BE(16) > 2048 || png.readUInt32BE(20) > 2048)
@@ -323,13 +325,7 @@ export const unduhFinal: RequestHandler = async (req, res) => {
   }
   if (!order.fileFinalPath) throw new HttpError(404, "File final belum tersedia");
 
-  const folderFinal = path.resolve("uploads/final");
-  const lokasi = path.resolve(order.fileFinalPath);
-  if (!lokasi.startsWith(folderFinal + path.sep)) throw new HttpError(404, "File final tidak ditemukan di server");
-  try {
-    await access(lokasi);
-  } catch {
-    throw new HttpError(404, "File final tidak ditemukan di server");
-  }
-  res.download(lokasi, `komisio-${id}${path.extname(lokasi)}`);
+  const isi = order.fileFinalPath.startsWith("uploads/final/") ? await baca(order.fileFinalPath) : null;
+  if (!isi) throw new HttpError(404, "File final tidak ditemukan di server");
+  res.attachment(`komisio-${id}${path.extname(order.fileFinalPath)}`).send(isi);
 };

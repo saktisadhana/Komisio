@@ -3,6 +3,7 @@ import { Role, StatusOrder, Tahap } from "../generated/prisma/client";
 import { prisma } from "../lib/prisma";
 import { requireAuth, requireRole } from "../middlewares/auth";
 import { parseId } from "../services/order.helpers";
+import { bacaPertanyaan } from "../services/brief";
 import { HttpError } from "../utils/http-error";
 
 export const catalogRouter = Router();
@@ -21,10 +22,11 @@ const send = (
 catalogRouter.get("/options", async (_req, res) => {
   const [artis, kategori] = await Promise.all([
     prisma.user.findMany({
-      where: { role: Role.ARTIS },
+      where: { role: Role.ARTIS, ditutupPada: null },
       select: {
         ...artistFields,
-        paket: { orderBy: { id: "asc" } },
+        profil: { select: { avatar: true, banner: true, warna: true, bio: true } },
+        paket: { where: { terbit: true }, orderBy: { id: "asc" } },
         addOns: { orderBy: { id: "asc" } },
       },
       orderBy: { id: "asc" },
@@ -36,14 +38,14 @@ catalogRouter.get("/options", async (_req, res) => {
     kategori,
     status: Object.values(StatusOrder),
     tahap: Object.values(Tahap),
-    role: Object.values(Role),
+    role: [Role.ARTIS, Role.BUYER],
   });
 });
 catalogRouter.get("/options/artists", async (_req, res) => {
   send(
     res,
     await prisma.user.findMany({
-      where: { role: Role.ARTIS },
+      where: { role: Role.ARTIS, ditutupPada: null },
       select: artistFields,
       orderBy: { id: "asc" },
     }),
@@ -62,7 +64,7 @@ catalogRouter.get("/options/packages", async (req, res) => {
   send(
     res,
     await prisma.paket.findMany({
-      where: { artisId: parseId(req.query.artisId, "ID artis") },
+      where: { artisId: parseId(req.query.artisId, "ID artis"), terbit: true },
       orderBy: { id: "asc" },
     }),
   );
@@ -114,8 +116,34 @@ function price(value: unknown, min: number) {
   return value;
 }
 
-function packageData(body: Record<string, unknown>) {
-  return {
+function text(value: unknown, field: string, max: number) {
+  if (value === undefined) return "";
+  if (typeof value !== "string" || value.trim().length > max)
+    throw new HttpError(400, "Teks terlalu panjang.", { [field]: "Maksimal " + max + " karakter" });
+  return value.trim();
+}
+
+/** Gambar publik yang diunggah artis ini sendiri (awalan nama file = id pengunggah). */
+export function ownImages(value: unknown, artisId: number, field: string, max: number): string[] {
+  const own = new RegExp("^uploads/publik/u" + artisId + "-[\\w.-]+\\.(png|jpe?g|webp)$");
+  if (!Array.isArray(value) || value.length > max || value.some((v) => typeof v !== "string" || !own.test(v)))
+    throw new HttpError(400, "Periksa gambar.", { [field]: "Maksimal " + max + " gambar yang kamu unggah sendiri" });
+  return value;
+}
+
+async function packageData(body: Record<string, unknown>, artisId: number) {
+  const terbit = body.terbit !== false;
+  const data = {
+    terbit,
+    deskripsi: text(body.deskripsi, "deskripsi", 2000),
+    termasuk: text(body.termasuk, "termasuk", 1000),
+    hakPakai: text(body.hakPakai, "hakPakai", 300),
+    gambar: ownImages(body.gambar ?? [], artisId, "gambar", 8),
+    pertanyaan: bacaPertanyaan(body.pertanyaan ?? []),
+    kategoriId:
+      body.kategoriId == null
+        ? null
+        : integer(body.kategoriId, "kategoriId", 1, 2147483647),
     nama: name(body.nama),
     harga: price(body.harga, 1),
     kuotaRevisiPerTahap: integer(
@@ -132,6 +160,16 @@ function packageData(body: Record<string, unknown>) {
     ),
     persenDP: integer(body.persenDP, "persenDP", 1, 99),
   };
+  if (data.kategoriId && !(await prisma.kategori.count({ where: { id: data.kategoriId } })))
+    throw new HttpError(400, "Pilih gaya gambar.", { kategoriId: "Gaya tidak ditemukan" });
+  // Draf boleh belum lengkap. Listing yang tampil ke pembeli harus jelas.
+  const kurang: Record<string, string> = {};
+  if (!data.gambar.length) kurang.gambar = "Tambahkan minimal satu contoh karya.";
+  if (!data.deskripsi) kurang.deskripsi = "Jelaskan apa yang akan kamu gambar.";
+  if (!data.kategoriId) kurang.kategoriId = "Pilih gaya gambar.";
+  if (terbit && Object.keys(kurang).length)
+    throw new HttpError(400, "Lengkapi listing sebelum diterbitkan.", kurang);
+  return data;
 }
 
 async function remove(action: () => Promise<unknown>) {
@@ -148,13 +186,13 @@ async function remove(action: () => Promise<unknown>) {
 }
 
 catalogRouter.get("/packages", async (_req, res) =>
-  send(res, await prisma.paket.findMany({ orderBy: { id: "asc" } })),
+  send(res, await prisma.paket.findMany({ where: { terbit: true }, orderBy: { id: "asc" } })),
 );
 catalogRouter.get("/packages/:id", async (req, res) =>
   send(
     res,
     await prisma.paket.findUniqueOrThrow({
-      where: { id: parseId(req.params.id) },
+      where: { id: parseId(req.params.id), terbit: true },
     }),
   ),
 );
@@ -162,7 +200,10 @@ catalogRouter.post("/packages", ...artistOnly, async (req, res) => {
   send(
     res,
     await prisma.paket.create({
-      data: { ...packageData(req.body ?? {}), artisId: req.user!.id },
+      data: {
+        ...(await packageData(req.body ?? {}, req.user!.id)),
+        artisId: req.user!.id,
+      },
     }),
     201,
   );
@@ -170,11 +211,12 @@ catalogRouter.post("/packages", ...artistOnly, async (req, res) => {
 catalogRouter.patch("/packages/:id", ...artistOnly, async (req, res) => {
   const where = { id: parseId(req.params.id), artisId: req.user!.id };
   const before = await prisma.paket.findUniqueOrThrow({ where });
-  const data = packageData({
-    ...before,
-    harga: Number(before.harga),
-    ...req.body,
-  });
+  const data = await packageData(
+    { ...before, harga: Number(before.harga), ...req.body },
+    req.user!.id,
+  );
+  if (before.ditahan && data.terbit)
+    throw new HttpError(409, "Listing ini diturunkan pengelola Komisio dan belum bisa diterbitkan. Alasan: " + before.ditahan);
   send(res, await prisma.paket.update({ where, data }));
 });
 catalogRouter.delete("/packages/:id", ...artistOnly, async (req, res) => {
@@ -249,18 +291,30 @@ catalogRouter.post("/categories", ...artistOnly, async (req, res) => {
     201,
   );
 });
+/** Gaya dipakai bersama. Artis hanya boleh mengubahnya selama tidak dipakai artis lain. */
+const gayaBebas = (id: number, artisId: number) => {
+  const artisLain = { none: { artisId: { not: artisId } } };
+  return { id, paket: artisLain, orders: artisLain };
+};
+async function pastikanGaya(id: number, jumlah: number) {
+  if (jumlah) return;
+  await prisma.kategori.findUniqueOrThrow({ where: { id } });
+  throw new HttpError(409, "Gaya ini dipakai artis lain dan tidak bisa diubah.");
+}
 catalogRouter.patch("/categories/:id", ...artistOnly, async (req, res) => {
-  send(
-    res,
-    await prisma.kategori.update({
-      where: { id: parseId(req.params.id) },
-      data: { nama: name(req.body?.nama) },
-    }),
-  );
+  const id = parseId(req.params.id);
+  const { count } = await prisma.kategori.updateMany({
+    where: gayaBebas(id, req.user!.id),
+    data: { nama: name(req.body?.nama) },
+  });
+  await pastikanGaya(id, count);
+  send(res, await prisma.kategori.findUniqueOrThrow({ where: { id } }));
 });
 catalogRouter.delete("/categories/:id", ...artistOnly, async (req, res) => {
-  await remove(() =>
-    prisma.kategori.delete({ where: { id: parseId(req.params.id) } }),
-  );
+  const id = parseId(req.params.id);
+  await remove(async () => {
+    const { count } = await prisma.kategori.deleteMany({ where: gayaBebas(id, req.user!.id) });
+    await pastikanGaya(id, count);
+  });
   res.status(204).end();
 });

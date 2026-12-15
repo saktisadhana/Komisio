@@ -1,0 +1,9 @@
+User-agent: *
+Disallow: /admin
+Disallow: /orders
+Disallow: /dashboard
+Disallow: /katalog
+Disallow: /profil
+Disallow: /notifikasi
+
+Sitemap: https://komisio-its.web.app/sitemap.xml

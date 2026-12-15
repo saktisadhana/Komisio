@@ -8,6 +8,9 @@ file dan folder yang ditambahkan, serta bagaimana semuanya bergantung pada fonda
 > proses bisnis, draf kontrak API, kerangka Express). Bagian Nasar **menjalankan aturan itu di kode**:
 > siapa boleh melakukan apa, kapan status boleh pindah, dan bagaimana data berubah bersama-sama dalam transaksi.
 
+> **Perubahan sesudah dokumen ini:** `POST /auth/register` diganti `POST /auth/sesi`, yang menukar token Firebase
+> dengan sesi Komisio. Percakapan, ulasan, laporan, notifikasi, dan admin dijelaskan di `03-kontrak-api.md` bagian 4.9–4.11.
+
 ---
 
 ## 1. Apa saja yang sudah dibangun
@@ -79,7 +82,7 @@ Folder `controllers/`, `services/`, dan `types/` adalah folder baru. README Naov
 | `types/express.d.ts` | Menambah properti `req.user` (`{ id, role }`) ke tipe `Request` Express | Supaya controller bisa membaca user yang login dengan aman di TypeScript |
 | `utils/jwt.ts` | `signToken()` membuat token berisi `{ id, role }` (berlaku 1 hari), `verifyToken()` memeriksanya | Format payload sesuai kontrak API Naoval: `{ id, role }` |
 | `middlewares/auth.ts` | `requireAuth` membaca header `Authorization: Bearer <token>` → 401 jika salah. `requireRole(...)` → 403 jika role tidak cocok | Pembatasan fitur artis vs pembeli |
-| `lib/upload.ts` | Multer: field `bukti` → `uploads/bukti`, `gambar` → `uploads/preview`, `fileFinal` → `uploads/final`. Nama file acak, cek tipe file, maks 10 MB. Juga fungsi hapus file jika request gagal | Folder `uploads/bukti|preview|final` sudah disiapkan Naoval, tinggal diisi |
+| `lib/upload.ts` | Multer: field `bukti` → `uploads/bukti`, `gambar` → `uploads/preview`, `fileFinal` → `uploads/final`. Nama file acak, cek tipe file, maks 9 MB. Juga fungsi hapus file jika request gagal | Folder `uploads/bukti|preview|final` sudah disiapkan Naoval, tinggal diisi |
 | `services/order.helpers.ts` | Fungsi bersama: `ambilPesananMilik` (cek pemilik), `pastikanStatus`, `ubahStatusBersyarat` (anti aksi ganda), `pakaiSlot` / `kembalikanSlot`, `catatLog`, `hitungDP`, konstanta batas waktu | Aturan yang sama dipakai banyak endpoint, ditulis sekali saja |
 | `controllers/auth.controller.ts` | Register (hash bcrypt, validasi, email huruf kecil), login, me | Tugas autentikasi |
 | `controllers/order.controller.ts` | Daftar pesanan (filter, search, sort, pagination), detail lengkap, buat pesanan (harga dihitung backend), ubah judul/brief | CRUD pesanan |

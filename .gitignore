@@ -6,7 +6,6 @@ ui-debug.log
 
 # Agent tooling is installed locally via the documented skills commands.
 /.agents/
-/.claude/
 
 # The active frontend is in frontend/. Keep earlier design iterations local.
 /studio/

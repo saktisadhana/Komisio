@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { Plus, Search } from "lucide-react";
+import { ImageIcon, Plus, Search, SlidersHorizontal } from "lucide-react";
 import {
   ApiState,
   Badge,
@@ -11,7 +11,7 @@ import {
   Pagination,
   useApi,
 } from "./ui";
-import { date, label, request, rupiah } from "./api";
+import { berkas, date, label, request, rupiah } from "./api";
 
 const filterKeys = [
   "search",
@@ -46,34 +46,55 @@ function Filters({ options, params, update, dashboard, artist }) {
         nama: artist ? pkg.nama : a.nama + " · " + pkg.nama,
       })),
     );
-  function apply(event) {
-    event.preventDefault();
-    const fields = Object.fromEntries(new FormData(event.currentTarget));
-    const [sortBy, order] = String(fields.sort ?? "").split(":");
-    delete fields.sort;
+  const [open, setOpen] = useState(false);
+  const set = (changes) =>
     update(
       Object.fromEntries(
-        Object.entries({ ...fields, sortBy, order }).filter(([, v]) => v),
+        Object.entries({ ...active, ...changes }).filter(([, v]) => v),
       ),
     );
-  }
+  const select = (key) => ({
+    value: active[key] ?? "",
+    onChange: (event) => set({ [key]: event.target.value }),
+  });
+  const count = filterKeys
+    .slice(1, 5)
+    .filter((key) => key in active).length;
   return (
     <form
-      className="live-filters"
+      className={"live-filters" + (open ? " open" : "")}
       aria-label="Filter pesanan"
-      key={params.toString()}
-      onSubmit={apply}
+      onSubmit={(event) => {
+        event.preventDefault();
+        set({ search: new FormData(event.currentTarget).get("search").trim() });
+      }}
     >
       <Field title="Cari pesanan">
-        <input
-          type="search"
-          name="search"
-          defaultValue={active.search ?? ""}
-          placeholder="Judul atau nama pembeli"
-        />
+        <span className="search">
+          <Search size={17} aria-hidden="true" />
+          <input
+            key={active.search ?? ""}
+            type="search"
+            name="search"
+            defaultValue={active.search ?? ""}
+            placeholder={artist ? "Judul atau nama pembeli" : "Judul atau nama artis"}
+            onChange={(event) =>
+              !event.target.value && active.search && set({ search: "" })
+            }
+          />
+        </span>
       </Field>
+      <button
+        type="button"
+        className="outline filter-toggle"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        <SlidersHorizontal size={17} />
+        Filter{count ? ` (${count})` : ""}
+      </button>
       <Field title="Status">
-        <select name="status" defaultValue={active.status ?? ""}>
+        <select {...select("status")}>
           <option value="">Semua status</option>
           {options.status.map((v) => (
             <option value={v} key={v}>
@@ -83,7 +104,7 @@ function Filters({ options, params, update, dashboard, artist }) {
         </select>
       </Field>
       <Field title="Tahap">
-        <select name="tahap" defaultValue={active.tahap ?? ""}>
+        <select {...select("tahap")}>
           <option value="">Semua tahap</option>
           {options.tahap.map((v) => (
             <option value={v} key={v}>
@@ -93,7 +114,7 @@ function Filters({ options, params, update, dashboard, artist }) {
         </select>
       </Field>
       <Field title="Gaya">
-        <select name="kategoriId" defaultValue={active.kategoriId ?? ""}>
+        <select {...select("kategoriId")}>
           <option value="">Semua gaya</option>
           {options.kategori.map((v) => (
             <option value={v.id} key={v.id}>
@@ -102,9 +123,9 @@ function Filters({ options, params, update, dashboard, artist }) {
           ))}
         </select>
       </Field>
-      <Field title="Paket">
-        <select name="paketId" defaultValue={active.paketId ?? ""}>
-          <option value="">Semua paket</option>
+      <Field title="Listing">
+        <select {...select("paketId")}>
+          <option value="">Semua listing</option>
           {packages.map((v) => (
             <option value={v.id} key={v.id}>
               {v.nama}
@@ -115,10 +136,13 @@ function Filters({ options, params, update, dashboard, artist }) {
       {!dashboard && (
         <Field title="Urutkan">
           <select
-            name="sort"
-            defaultValue={
+            value={
               (active.sortBy ?? "createdAt") + ":" + (active.order ?? "desc")
             }
+            onChange={(event) => {
+              const [sortBy, order] = event.target.value.split(":");
+              set({ sortBy, order });
+            }}
           >
             {sorts.map(([value, text]) => (
               <option key={value} value={value}>
@@ -128,17 +152,15 @@ function Filters({ options, params, update, dashboard, artist }) {
           </select>
         </Field>
       )}
-      <div className="filter-actions">
-        <button className="outline">
-          <Search size={16} />
-          Terapkan
+      {Object.keys(active).length > 0 && (
+        <button
+          type="button"
+          className="text filter-reset"
+          onClick={() => update({})}
+        >
+          Hapus filter
         </button>
-        {!!params.size && (
-          <button type="button" className="text" onClick={() => update({})}>
-            Reset
-          </button>
-        )}
-      </div>
+      )}
     </form>
   );
 }
@@ -155,6 +177,7 @@ export function Manage({ user, options, dashboard = false }) {
   }
   const state = useApi((dashboard ? "dashboard" : "orders") + "?" + query, {
     interval: dashboard ? 8000 : 15000,
+    keep: true,
   });
   return (
     <main className="wrap live-shell">
@@ -174,9 +197,9 @@ export function Manage({ user, options, dashboard = false }) {
             {dashboard ? "Lihat daftar pesanan" : "Lihat rekap"}
           </Link>
           {!dashboard && !artist && (
-            <Link className="primary" to="/orders/new">
-              <Plus size={18} />
-              Buat pesanan
+            <Link className="primary" to="/">
+              <Search size={18} />
+              Cari listing
             </Link>
           )}
         </div>
@@ -240,7 +263,7 @@ export function Manage({ user, options, dashboard = false }) {
                     <p>Pengajuan pembeli akan muncul di sini.</p>
                   ) : (
                     <Link className="outline" to="/">
-                      Jelajah komisi
+                      Cari listing
                     </Link>
                   )}
                 </Empty>
@@ -346,23 +369,13 @@ function Breakdown({ title, values = [] }) {
 }
 
 const catalog = [
-  {
-    path: "packages",
-    title: "Paket",
-    fields: [
-      ["nama", "Nama paket"],
-      ["harga", "Harga (Rp)", 1, 9999999999.99, 0.01],
-      ["kuotaRevisiPerTahap", "Revisi per tahap", 0, 30],
-      ["targetHariPerTahap", "Target hari per tahap", 1, 365],
-      ["persenDP", "DP (%)", 1, 99],
-    ],
-  },
+  { path: "listings/saya", title: "Listing" },
   {
     path: "addons",
     title: "Tambahan",
     fields: [
       ["nama", "Nama tambahan"],
-      ["harga", "Harga (Rp)", 0, 9999999999.99, 0.01],
+      ["harga", "Harga (Rp)", 0, 999999999],
     ],
   },
   { path: "categories", title: "Gaya gambar", fields: [["nama", "Nama gaya"]] },
@@ -375,6 +388,7 @@ export function Catalog({ user, options }) {
   const [status, setStatus] = useState({});
   const [version, refresh] = useState(0);
   const spec = catalog[section];
+  const listings = section === 0;
   const state = useApi(spec.path, { version });
   async function save(event) {
     event.preventDefault();
@@ -402,7 +416,10 @@ export function Catalog({ user, options }) {
   async function remove() {
     setStatus({ busy: true });
     try {
-      await request(spec.path + "/" + confirm.id, { method: "DELETE" });
+      await request(
+        (listings ? "packages" : spec.path) + "/" + confirm.id,
+        { method: "DELETE" },
+      );
       setConfirm(null);
       refresh((n) => n + 1);
       options.retry();
@@ -411,22 +428,56 @@ export function Catalog({ user, options }) {
       setStatus({ error });
     }
   }
+  async function toggle(item) {
+    setStatus({ busy: true });
+    try {
+      await request("packages/" + item.id, {
+        method: "PATCH",
+        body: { terbit: !item.terbit },
+      });
+      refresh((n) => n + 1);
+      options.retry();
+      setStatus({
+        message: item.terbit
+          ? item.nama + " ditutup. Pesanan yang sudah ada tetap berjalan."
+          : item.nama + " tampil di Jelajah.",
+      });
+    } catch (error) {
+      setStatus({ error });
+    }
+  }
+  function ask(item) {
+    setConfirm(item);
+    setStatus({});
+  }
   return (
     <main className="wrap live-shell">
       <div className="live-heading">
-        <h1>Katalog komisi</h1>
-        <button
-          className="primary"
-          onClick={() => {
-            edit({});
-            setStatus({});
-          }}
-        >
-          <Plus size={18} />
-          Tambah {spec.title.toLowerCase()}
-        </button>
+        <div>
+          <h1>Listing saya</h1>
+          <Link className="inline-link" to={"/artis/" + user.id}>
+            Lihat profil publik
+          </Link>
+        </div>
+        {listings ? (
+          <Link className="primary" to="/katalog/listing/baru">
+            <Plus size={18} />
+            Buat listing
+          </Link>
+        ) : (
+          <button
+            className="primary"
+            onClick={() => {
+              edit({});
+              setStatus({});
+            }}
+          >
+            <Plus size={18} />
+            Tambah {spec.title.toLowerCase()}
+          </button>
+        )}
       </div>
-      <div className="tabs" role="group" aria-label="Jenis katalog">
+      <div className="tabs" role="group" aria-label="Bagian listing">
         {catalog.map((item, index) => (
           <button
             key={item.path}
@@ -442,7 +493,12 @@ export function Catalog({ user, options }) {
           </button>
         ))}
       </div>
-      <p role="status">{status.message}</p>
+      {status.message && (
+        <p className="live-success" role="status">
+          {status.message}
+        </p>
+      )}
+      {listings && !confirm && <Notice error={status.error} />}
       {record && (
         <form
           className="live-panel live-stack catalog-editor"
@@ -463,7 +519,7 @@ export function Catalog({ user, options }) {
                 max={max}
                 step={step}
                 maxLength={100}
-                defaultValue={record[key] ?? (key === "persenDP" ? 50 : "")}
+                defaultValue={record[key] ?? ""}
               />
             </Field>
           ))}
@@ -488,6 +544,73 @@ export function Catalog({ user, options }) {
       )}
       <ApiState state={state}>
         {(all) => {
+          if (listings)
+            return all.length ? (
+              <ul className="my-listings">
+                {all.map((item) => (
+                  <li key={item.id}>
+                    {item.gambar[0] ? (
+                      <img src={berkas(item.gambar[0])} alt="" />
+                    ) : (
+                      <span className="no-cover">
+                        <ImageIcon size={22} aria-hidden="true" />
+                      </span>
+                    )}
+                    <div>
+                      <span
+                        className={"badge " + (item.terbit ? "green" : "grey")}
+                      >
+                        {item.terbit ? "Terbit" : "Ditutup"}
+                      </span>
+                      <h2>{item.nama}</h2>
+                      <p>
+                        {rupiah(item.harga)} · {item.pertanyaan.length}{" "}
+                        pertanyaan · {item._count.orders} pesanan
+                      </p>
+                    </div>
+                    <div className="live-actions">
+                      <Link
+                        className="outline"
+                        to={"/katalog/listing/" + item.id}
+                        aria-label={"Ubah " + item.nama}
+                      >
+                        Ubah
+                      </Link>
+                      <button
+                        className="text"
+                        disabled={status.busy}
+                        onClick={() => toggle(item)}
+                        aria-label={
+                          (item.terbit ? "Tutup " : "Terbitkan ") + item.nama
+                        }
+                      >
+                        {item.terbit ? "Tutup" : "Terbitkan"}
+                      </button>
+                      {item._count.orders === 0 && (
+                        <button
+                          className="text danger"
+                          onClick={() => ask(item)}
+                          aria-label={"Hapus " + item.nama}
+                        >
+                          Hapus
+                        </button>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <Empty title="Belum ada listing">
+                <p>
+                  Tunjukkan karyamu, tentukan harga, dan siapkan pertanyaan
+                  untuk pembeli.
+                </p>
+                <Link className="primary" to="/katalog/listing/baru">
+                  <Plus size={18} />
+                  Buat listing pertama
+                </Link>
+              </Empty>
+            );
           const rows = all.filter(
             (item) => spec.path === "categories" || item.artisId === user.id,
           );
@@ -497,13 +620,6 @@ export function Catalog({ user, options }) {
                 <div className="catalog-line" key={item.id}>
                   <div>
                     <h3>{item.nama}</h3>
-                    {item.targetHariPerTahap != null && (
-                      <small>
-                        {item.targetHariPerTahap} hari ·{" "}
-                        {item.kuotaRevisiPerTahap} revisi per tahap · DP{" "}
-                        {item.persenDP}%
-                      </small>
-                    )}
                   </div>
                   {item.harga != null && <strong>{rupiah(item.harga)}</strong>}
                   <div className="live-actions">
@@ -518,11 +634,8 @@ export function Catalog({ user, options }) {
                       Ubah
                     </button>
                     <button
-                      className="text"
-                      onClick={() => {
-                        setConfirm(item);
-                        setStatus({});
-                      }}
+                      className="text danger"
+                      onClick={() => ask(item)}
                       aria-label={"Hapus " + item.nama}
                     >
                       Hapus

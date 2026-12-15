@@ -1,135 +1,50 @@
-import { Artwork } from "./artwork";
 import { useEffect, useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { Search } from "lucide-react";
 import {
-  Link,
-  useNavigate,
-  useParams,
-  useSearchParams,
-} from "react-router-dom";
-import { ArrowRight, PenLine, Search } from "lucide-react";
-import { ApiState, Back, Empty, Field, Notice } from "./ui";
-import { request, rupiah, label } from "./api";
+  ApiState,
+  Avatar,
+  Empty,
+  Pagination,
+  useApi,
+} from "./ui";
+import { berkas, rupiah } from "./api";
+import { ListingCard } from "./listing";
 
-export function Access({ onSession, options, register }) {
-  const navigate = useNavigate();
-  const [params] = useSearchParams();
-  const [status, setStatus] = useState({});
-  const [role, setRole] = useState("BUYER");
-  async function submit(event) {
-    event.preventDefault();
-    const data = Object.fromEntries(new FormData(event.currentTarget));
-    if (register) data.role = role;
-    if (data.slotMaks) data.slotMaks = Number(data.slotMaks);
-    setStatus({ busy: true });
-    try {
-      const { data: session } = await request(
-        "auth/" + (register ? "register" : "login"),
-        { token: null, method: "POST", body: data },
-      );
-      onSession(session);
-      const next = params.get("next");
-      navigate(
-        next && /^\/(?![\/\\])/.test(next)
-          ? next
-          : session.user.role === "ARTIS"
-            ? "/dashboard"
-            : "/orders",
-        { replace: true },
-      );
-    } catch (error) {
-      setStatus({ error });
-    }
-  }
-  const target = register ? "/masuk" : "/daftar";
-  return (
-    <main className="wrap live-shell access-layout">
-      <div className="access-art">
-        <Artwork index={0} />
-        <span>Ilustrasi contoh</span>
-      </div>
-      <section className="access-form">
-        <Back to="/">Jelajah</Back>
-        <h1>{register ? "Buat akun Komisio" : "Masuk ke Komisio"}</h1>
-        <p>
-          {register
-            ? "Pilih peran untuk mulai menggunakan Komisio."
-            : "Lanjutkan pesanan, lihat progres, atau buka studio gambarmu."}
-        </p>
-        <form onSubmit={submit}>
-          {register && (
-            <Field title="Nama">
-              <input required autoComplete="name" name="nama" maxLength={100} />
-            </Field>
-          )}
-          <Field title="Email">
-            <input required autoComplete="username" name="email" type="email" />
-          </Field>
-          <Field title="Kata sandi">
-            <input
-              required
-              autoComplete={register ? "new-password" : "current-password"}
-              minLength={register ? 8 : undefined}
-              name="password"
-              type="password"
-            />
-          </Field>
-          {register && (
-            <>
-              <ApiState state={options}>
-                {(data) => (
-                  <Field title="Peran">
-                    <select
-                      value={role}
-                      onChange={(event) => setRole(event.target.value)}
-                    >
-                      {data.role.map((value) => (
-                        <option key={value} value={value}>
-                          {value === "BUYER" ? "Pembeli" : "Artis"}
-                        </option>
-                      ))}
-                    </select>
-                  </Field>
-                )}
-              </ApiState>
-              {role === "ARTIS" && (
-                <Field title="Slot komisi">
-                  <input
-                    name="slotMaks"
-                    type="number"
-                    min={1}
-                    max={20}
-                    defaultValue={3}
-                    required
-                  />
-                </Field>
-              )}
-            </>
-          )}
-          <Notice error={status.error} />
-          <button
-            className="primary"
-            disabled={status.busy || (register && !options.data)}
-          >
-            {status.busy ? "Memproses…" : register ? "Buat akun" : "Masuk"}
-          </button>
-        </form>
-        <p>
-          {register ? "Sudah punya akun?" : "Belum punya akun?"}{" "}
-          <Link
-            className="text"
-            to={target + (params.size ? "?" + params : "")}
-          >
-            {register ? "Masuk" : "Daftar"}
-          </Link>
-        </p>
-      </section>
-    </main>
-  );
-}
+const prices = [100000, 200000, 350000, 500000, 1000000];
+const sorts = [
+  ["terbaru", "Terbaru"],
+  ["termurah", "Harga terendah"],
+  ["termahal", "Harga tertinggi"],
+  ["tercepat", "Paling cepat"],
+];
 
 export function Discover({ options }) {
   const banner = useRef(null);
-  const [query, setQuery] = useState("");
+  const [params, setParams] = useSearchParams();
+  const get = (key) => params.get(key) ?? "";
+  const [query, setQuery] = useState(get("search"));
+  const state = useApi("listings?" + params, { token: null, keep: true });
+
+  function set(changes) {
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        next.delete("page");
+        for (const [key, value] of Object.entries(changes))
+          value ? next.set(key, value) : next.delete(key);
+        return next;
+      },
+      { replace: true },
+    );
+  }
+  // Tombol kembali atau tautan lain mengubah URL, jadi isi kolom ikut disamakan.
+  useEffect(() => setQuery(get("search")), [params.get("search")]);
+  useEffect(() => {
+    if (query.trim() === get("search")) return;
+    const timer = setTimeout(() => set({ search: query.trim() }), 350);
+    return () => clearTimeout(timer);
+  }, [query]);
   useEffect(() => {
     let stop;
     let disposed = false;
@@ -145,347 +60,173 @@ export function Discover({ options }) {
       stop?.();
     };
   }, []);
+
+  const filtered = ["search", "kategoriId", "hargaMaks", "tersedia"].some(get);
+  const reset = () => {
+    setQuery("");
+    setParams({}, { replace: true });
+  };
   return (
     <main className="wrap gallery live-shell">
-      <section className="paint-hero" ref={banner}>
+      <section className="paint-hero find-hero" ref={banner}>
         <div className="sculpt" aria-hidden="true"></div>
-        <h2>Studio Komisio</h2>
-        <p>Gambar dan tinjau revisi bersama di satu kanvas.</p>
-        <div className="hero-actions">
-          <Link to="/studio">
-            <PenLine size={18} />
-            Gambar bebas
-          </Link>
-        </div>
-      </section>
-      <div className="live-heading">
-        <h1>Jelajah komisi</h1>
-        <label className="search">
-          <Search size={18} />
+        <h1>Pesan gambar dari ilustrator</h1>
+        <p>Bandingkan harga, waktu, dan jatah revisi sebelum memesan.</p>
+        <form
+          role="search"
+          onSubmit={(event) => {
+            event.preventDefault();
+            set({ search: query.trim() });
+            document
+              .getElementById("hasil")
+              .scrollIntoView({ block: "start", behavior: "smooth" });
+          }}
+        >
+          <Search size={20} aria-hidden="true" />
           <input
             type="search"
-            aria-label="Cari artis atau paket"
-            placeholder="Cari artis atau paket"
+            aria-label="Cari listing, gaya, atau artis"
+            placeholder="Chibi, maskot, nama artis…"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(event) => setQuery(event.target.value)}
           />
-        </label>
-      </div>
-      <ApiState state={options}>
-        {(data) => {
-          const artists = data.artis.filter((a) =>
-            [a.nama, ...a.paket.map((p) => p.nama)]
-              .join(" ")
-              .toLowerCase()
-              .includes(query.trim().toLowerCase()),
-          );
-          if (!artists.length)
-            return (
-              <Empty title="Belum ada artis yang cocok">
-                <button className="outline" onClick={() => setQuery("")}>
-                  Tampilkan semua artis
+          <button className="primary">Cari</button>
+        </form>
+      </section>
+
+      <section className="live-stack" id="hasil" aria-label="Daftar listing">
+        <div className="find-bar">
+          <div className="scroll" role="group" aria-label="Gaya gambar">
+            {[{ id: "", nama: "Semua gaya" }, ...(options.data?.kategori ?? [])].map(
+              (item) => {
+                const on = get("kategoriId") === String(item.id);
+                return (
+                  <button
+                    key={item.id}
+                    className={"pill" + (on ? " on" : "")}
+                    aria-pressed={on}
+                    onClick={() => set({ kategoriId: item.id })}
+                  >
+                    {item.nama}
+                  </button>
+                );
+              },
+            )}
+          </div>
+          <div className="find-filters">
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={get("tersedia") === "1"}
+                onChange={(e) => set({ tersedia: e.target.checked && "1" })}
+              />
+              Slot tersedia
+            </label>
+            <select
+              aria-label="Harga maksimal"
+              value={get("hargaMaks")}
+              onChange={(e) => set({ hargaMaks: e.target.value })}
+            >
+              <option value="">Semua harga</option>
+              {prices.map((value) => (
+                <option key={value} value={value}>
+                  Sampai {rupiah(value)}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="Urutkan"
+              value={get("urut") || "terbaru"}
+              onChange={(e) => set({ urut: e.target.value })}
+            >
+              {sorts.map(([value, text]) => (
+                <option key={value} value={value}>
+                  {text}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+        <div className="live-heading">
+          <h2 aria-live="polite">
+            {state.meta
+              ? state.meta.total +
+                " listing" +
+                (get("search") ? ` untuk “${get("search")}”` : "")
+              : "Listing komisi"}
+          </h2>
+          {filtered && (
+            <button className="text" onClick={reset}>
+              Hapus semua filter
+            </button>
+          )}
+        </div>
+        <ApiState state={state}>
+          {(list) =>
+            list.length ? (
+              <div className={"grid listing-grid" + (state.stale ? " stale" : "")}>
+                {list.map((item) => (
+                  <ListingCard key={item.id} listing={item} />
+                ))}
+              </div>
+            ) : !params.size ? (
+              <Empty title="Belum ada listing">
+                <p>Listing dari artis akan tampil di sini.</p>
+                <Link className="outline" to="/daftar">
+                  Daftar sebagai artis
+                </Link>
+              </Empty>
+            ) : (
+              <Empty title="Belum ada listing yang cocok">
+                <p>Coba kata yang lebih umum atau naikkan batas harga.</p>
+                <button className="outline" onClick={reset}>
+                  Tampilkan semua listing
                 </button>
               </Empty>
-            );
-          return (
-            <>
-              <div className="grid live-artists">
-                {data.artis.map(
-                  (artist, index) =>
-                    artists.includes(artist) && (
-                      <article className="card" key={artist.id}>
-                        <Link to={"/artis/" + artist.id}>
-                          <Artwork index={index % 6} />
-                          <div className="row title">
-                            <h3>{artist.nama}</h3>
-                            <ArrowRight size={17} />
-                          </div>
-                          <div className="row">
-                            <span>
-                              {artist.paket.length
-                                ? "Mulai " +
-                                  rupiah(
-                                    Math.min(
-                                      ...artist.paket.map((p) =>
-                                        Number(p.harga),
-                                      ),
-                                    ),
-                                  )
-                                : "Paket belum tersedia"}
-                            </span>
-                            <small>
-                              {Math.max(
-                                0,
-                                artist.slotMaks - artist.slotTerpakai,
-                              )}{" "}
-                              slot tersedia
-                            </small>
-                          </div>
-                        </Link>
-                      </article>
-                    ),
-                )}
-              </div>
-              <p className="sample-note">
-                Gambar di galeri adalah ilustrasi contoh.
-              </p>
-            </>
-          );
-        }}
-      </ApiState>
-    </main>
-  );
-}
-
-export function Artist({ options }) {
-  const { id } = useParams();
-  return (
-    <main className="wrap live-shell">
-      <Back to="/">Jelajah komisi</Back>
-      <ApiState state={options}>
-        {(data) => {
-          const index = data.artis.findIndex(
-            (artist) => artist.id === Number(id),
-          );
-          if (index === -1)
-            return <Empty title="Profil artis tidak ditemukan" />;
-          const artist = data.artis[index];
-          return (
-            <div className="live-split">
-              <div>
-                <Artwork index={index % 6} />
-                <small className="sample-note">Ilustrasi contoh</small>
-              </div>
-              <section className="live-stack">
-                <div>
-                  <h1>{artist.nama}</h1>
-                  <p>
-                    {artist.slotMaks - artist.slotTerpakai} dari{" "}
-                    {artist.slotMaks} slot tersedia
-                  </p>
-                </div>
-                <h2>Paket komisi</h2>
-                {!artist.paket.length && <p>Artis belum menerbitkan paket.</p>}
-                {artist.paket.map((pkg) => (
-                  <article className="catalog-line" key={pkg.id}>
-                    <div>
-                      <h3>{pkg.nama}</h3>
-                      <small>
-                        {pkg.targetHariPerTahap} hari dan{" "}
-                        {pkg.kuotaRevisiPerTahap} revisi per tahap
-                      </small>
-                    </div>
-                    <strong>{rupiah(pkg.harga)}</strong>
-                    <Link
-                      className="outline"
-                      to={"/orders/new?artis=" + artist.id + "&paket=" + pkg.id}
-                    >
-                      Pilih paket
-                    </Link>
-                  </article>
-                ))}
-                {artist.addOns.length > 0 && (
-                  <div>
-                    <h2>Tambahan</h2>
-                    {artist.addOns.map((item) => (
-                      <div key={item.id} className="pair catalog-line">
-                        <span>{item.nama}</span>
-                        <b>{rupiah(item.harga)}</b>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </section>
-            </div>
-          );
-        }}
-      </ApiState>
-    </main>
-  );
-}
-
-export function CreateOrder({ options }) {
-  const [params] = useSearchParams();
-  return (
-    <main className="wrap live-shell">
-      <Back to={params.get("artis") ? "/artis/" + params.get("artis") : "/"}>
-        Kembali ke katalog
-      </Back>
-      <h1>Buat pesanan</h1>
-      <ApiState state={options}>
-        {(data) => (
-          <OrderForm
-            options={data}
-            initialArtist={params.get("artis")}
-            initialPackage={params.get("paket")}
-          />
-        )}
-      </ApiState>
-    </main>
-  );
-}
-
-function OrderForm({ options, initialArtist, initialPackage }) {
-  const navigate = useNavigate();
-  const [artistId, setArtistId] = useState(initialArtist || "");
-  const [packageId, setPackageId] = useState(initialPackage || "");
-  const [counts, setCounts] = useState({});
-  const [status, setStatus] = useState({});
-  const artist = options.artis.find((a) => a.id === Number(artistId));
-  const pkg = artist?.paket.find((p) => p.id === Number(packageId));
-  const addons =
-    artist?.addOns.filter((item) => Number(counts[item.id]) > 0) ?? [];
-  const total =
-    Number(pkg?.harga ?? 0) +
-    addons.reduce(
-      (sum, item) => sum + Number(item.harga) * Number(counts[item.id]),
-      0,
-    );
-  async function submit(event) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    setStatus({ busy: true });
-    try {
-      const { data } = await request("orders", {
-        method: "POST",
-        body: {
-          judul: form.get("judul"),
-          deskripsiBrief: form.get("deskripsiBrief"),
-          artisId: Number(artistId),
-          paketId: Number(packageId),
-          kategoriId: Number(form.get("kategoriId")),
-          addOns: addons.map((item) => ({
-            addOnId: item.id,
-            jumlah: Number(counts[item.id]),
-          })),
-        },
-      });
-      navigate("/orders/" + data.id);
-    } catch (error) {
-      setStatus({ error });
-    }
-  }
-  return (
-    <form className="live-split live-form" onSubmit={submit}>
-      <div className="live-stack">
-        <Field title="Artis">
-          <select
-            required
-            value={artistId}
-            onChange={(e) => {
-              setArtistId(e.target.value);
-              setPackageId("");
-              setCounts({});
-            }}
-          >
-            <option value="">Pilih artis</option>
-            {options.artis.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.nama}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <div className="field-pair">
-          <Field title="Paket">
-            <select
-              required
-              disabled={!artist}
-              value={packageId}
-              onChange={(e) => setPackageId(e.target.value)}
-            >
-              <option value="">Pilih paket</option>
-              {artist?.paket.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.nama}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field title="Gaya gambar">
-            <select required name="kategoriId">
-              <option value="">Pilih gaya</option>
-              {options.kategori.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.nama}
-                </option>
-              ))}
-            </select>
-          </Field>
-        </div>
-        <Field title="Judul pesanan">
-          <input
-            required
-            maxLength={120}
-            name="judul"
-            placeholder="Misalnya, Potret karakter game"
-          />
-        </Field>
-        <Field title="Brief untuk artis">
-          <textarea
-            required
-            maxLength={4000}
-            name="deskripsiBrief"
-            placeholder="Ceritakan pose, warna, dan detail yang kamu inginkan."
-          />
-        </Field>
-        {!!artist?.addOns.length && (
-          <fieldset className="live-stack">
-            <legend>Tambahan</legend>
-            {artist.addOns.map((item) => (
-              <label className="addon-line" key={item.id}>
-                <span>
-                  {item.nama}
-                  <small>{rupiah(item.harga)} per unit</small>
-                </span>
-                <input
-                  aria-label={"Jumlah " + item.nama}
-                  type="number"
-                  min={0}
-                  max={20}
-                  value={counts[item.id] ?? "0"}
-                  onChange={(e) =>
-                    setCounts({ ...counts, [item.id]: e.target.value })
-                  }
-                />
-              </label>
-            ))}
-          </fieldset>
-        )}
-      </div>
-      <section className="live-panel live-stack">
-        <h2>Rincian harga</h2>
-        {pkg ? (
-          <>
-            <div className="pair">
-              <span>{pkg.nama}</span>
-              <b>{rupiah(pkg.harga)}</b>
-            </div>
-            {addons.map((item) => (
-              <div className="pair" key={item.id}>
-                <span>
-                  {item.nama} × {counts[item.id]}
-                </span>
-                <b>{rupiah(Number(item.harga) * Number(counts[item.id]))}</b>
-              </div>
-            ))}
-            <div className="pair live-total">
-              <strong>Total</strong>
-              <b>{rupiah(total)}</b>
-            </div>
-            <div className="pair">
-              <span>DP setelah diterima</span>
-              <b>{rupiah((total * pkg.persenDP) / 100)}</b>
-            </div>
-          </>
-        ) : (
-          <p>Pilih paket untuk melihat total dan DP.</p>
-        )}
-        <Notice error={status.error} />
-        <button className="primary full" disabled={!pkg || status.busy}>
-          {status.busy ? "Mengajukan…" : "Ajukan pesanan"}
-        </button>
+            )
+          }
+        </ApiState>
+        <Pagination
+          meta={state.meta}
+          go={(page) => {
+            setParams((current) => {
+              const next = new URLSearchParams(current);
+              next.set("page", page);
+              return next;
+            });
+            document.getElementById("hasil").scrollIntoView();
+          }}
+        />
       </section>
-    </form>
+
+      {!filtered && options.data?.artis.length > 0 && (
+        <section className="live-stack creators">
+          <h2>Kreator</h2>
+          <div className="grid">
+            {options.data.artis.map((artist) => (
+              <Link
+                className="creator"
+                key={artist.id}
+                to={"/artis/" + artist.id}
+              >
+                <span
+                  className="creator-banner"
+                  style={{ background: artist.profil?.warna }}
+                >
+                  {artist.profil?.banner && (
+                    <img src={berkas(artist.profil.banner)} alt="" loading="lazy" />
+                  )}
+                </span>
+                <Avatar artist={artist} size={52} />
+                <strong>{artist.nama}</strong>
+                <small>
+                  {artist.profil?.bio || artist.paket.length + " listing"}
+                </small>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+    </main>
   );
 }

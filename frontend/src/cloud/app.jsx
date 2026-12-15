@@ -1,11 +1,12 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { onAuthStateChanged, reload, signOut } from "firebase/auth";
+import { onAuthStateChanged, reload } from "firebase/auth";
 import { BrowserRouter, Link, Navigate, NavLink, Outlet, Route, Routes, useLocation } from "react-router-dom";
-import { CloudCheck, Compass, FolderOpen, LogOut, PenLine } from "lucide-react";
+import { CloudCheck, Compass, FolderOpen, LogOut, PenLine, ShoppingBag } from "lucide-react";
 import { Brand, Notice } from "../ui";
 import { auth, canUseLibrary, displayError } from "./firebase-client";
 import { CloudAccess, Verification } from "./access";
+import { keluarAkun, samakanSesi } from "../sesi";
 import "../../../modern/style.css";
 import "../../../modern/paint.css";
 import "../styles.css";
@@ -13,6 +14,9 @@ import "./cloud.css";
 
 const Library = lazy(() => import("./library"));
 const CloudStudio = lazy(() => import("./cloud-studio"));
+
+// Di deploy marketplace, studio cloud berada di /awan/ dan marketplace di /.
+const withMarketplace = import.meta.env.BASE_URL !== "/";
 
 function Shell({ user }) {
   const { pathname } = useLocation();
@@ -26,6 +30,7 @@ function Shell({ user }) {
     <header className="live-header"><div className="wrap live-top">
       <Brand/>
       <nav className="live-nav" aria-label="Navigasi utama">
+        {withMarketplace && <a href="/"><ShoppingBag size={18}/>Komisi</a>}
         <NavLink to="/" end><Compass size={18}/>Beranda</NavLink>
         <NavLink to="/studio"><PenLine size={18}/>Studio</NavLink>
         {user && <NavLink to="/gambar"><FolderOpen size={18}/>Gambar saya</NavLink>}
@@ -33,7 +38,7 @@ function Shell({ user }) {
       <div className="session-control">
         {user ? <>
           <span title={user.displayName || user.email || user.phoneNumber}>{user.displayName || user.email || user.phoneNumber}</span>
-          <button className="icon" aria-label="Keluar" title="Keluar" onClick={() => signOut(auth).catch((error) => setError(new Error(displayError(error))))}><LogOut size={18}/></button>
+          <button className="icon" aria-label="Keluar" title="Keluar" onClick={() => keluarAkun().catch((error) => setError(new Error(displayError(error))))}><LogOut size={18}/></button>
         </> : <Link className="outline" to="/masuk">Masuk</Link>}
       </div>
     </div></header>
@@ -62,7 +67,10 @@ function Home({ user }) {
 
 function App() {
   const [state, setState] = useState({ ready: false, user: null });
-  useEffect(() => onAuthStateChanged(auth, (user) => setState({ ready: true, user })), []);
+  useEffect(() => onAuthStateChanged(auth, (user) => {
+    samakanSesi(user);
+    setState({ ready: true, user });
+  }), []);
   async function verify() {
     const user = auth.currentUser;
     if (!user) return false;
@@ -78,7 +86,7 @@ function App() {
     if (!canUseLibrary(user)) return <Verification user={user} verify={verify}/>;
     return child;
   }
-  return <BrowserRouter>
+  return <BrowserRouter basename={import.meta.env.BASE_URL}>
     <Suspense fallback={<p className="pc-loading" role="status">Memuat…</p>}>
       <Routes>
         <Route path="/studio" element={<CloudStudio guest key="guest"/>}/>
@@ -90,7 +98,7 @@ function App() {
           <Route path="/atur-ulang" element={<CloudAccess user={user} verify={verify} key="reset"/>}/>
           <Route path="/gambar" element={secure(<Library user={user} key={user?.uid}/>)}/>
           <Route path="*" element={<main className="wrap live-shell cloud-narrow"><h1>Halaman tidak tersedia</h1>
-            <p>Versi cloud menyediakan studio gambar dan pustaka pribadi. Alur komisi untuk demo kelas berjalan di aplikasi localhost.</p>
+            <p>{withMarketplace ? "Bagian ini menyediakan studio gambar dan pustaka pribadi." : "Versi cloud menyediakan studio gambar dan pustaka pribadi. Alur komisi untuk demo kelas berjalan di aplikasi localhost."}</p>
             <Link to="/" className="outline">Kembali ke beranda</Link></main>}/>
         </Route>
       </Routes>

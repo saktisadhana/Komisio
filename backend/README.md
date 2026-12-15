@@ -10,7 +10,7 @@ Stack: **Express 5 · TypeScript · Prisma 7 · PostgreSQL** (lokal lewat Docker
 | File                                                   | Isi                                                                     |
 | ------------------------------------------------------ | ----------------------------------------------------------------------- |
 | [`docs/01-proses-bisnis.md`](docs/01-proses-bisnis.md) | Aktor, diagram status, aksi per status, aturan slot, transaksi T1–T3    |
-| [`docs/02-erd.md`](docs/02-erd.md)                     | ERD 9 tabel, relasi, dan alasan setiap keputusan desain                 |
+| [`docs/02-erd.md`](docs/02-erd.md)                     | ERD 11 tabel, relasi, dan alasan setiap keputusan desain                 |
 | [`docs/03-kontrak-api.md`](docs/03-kontrak-api.md)     | Draf kontrak API: format JSON, kode status, daftar endpoint per anggota |
 | [`docs/04-backend-business-logic.md`](docs/04-backend-business-logic.md) | Bagian Nasar: fitur yang dibangun, file baru, hubungan dengan fondasi Naoval, hasil uji |
 
@@ -19,13 +19,15 @@ Stack: **Express 5 · TypeScript · Prisma 7 · PostgreSQL** (lokal lewat Docker
 ```
 komisio-backend/
 ├── prisma/
-│   ├── schema.prisma          # 9 model + 6 enum
+│   ├── schema.prisma          # 11 model + 8 enum
 │   ├── migrations/            # file SQL migration (dibuat Prisma)
 │   └── seed.ts                # data awal untuk development & demo
 ├── prisma.config.ts           # konfigurasi Prisma 7 (URL database, seed)
 ├── src/
 │   ├── index.ts               # titik masuk: menyalakan server
 │   ├── app.ts                 # setup Express: cors, json, router, error handler
+│   ├── function.ts            # titik masuk Neon Functions (lihat neon.ts)
+│   ├── lib/berkas.ts          # simpan/baca/hapus unggahan: bucket Neon atau folder uploads/
 │   ├── lib/prisma.ts          # satu PrismaClient yang dipakai bersama
 │   ├── routes/index.ts        # router utama /api (tiap anggota menambah router di sini)
 │   ├── middlewares/
@@ -48,7 +50,7 @@ src/
 ├── lib/upload.ts                   # multer: bukti / gambar / fileFinal
 ├── services/order.helpers.ts       # cek pemilik, update status bersyarat, slot, log, hitung DP
 ├── controllers/
-│   ├── auth.controller.ts          # register, login, me
+│   ├── auth.controller.ts          # tukar token Firebase, login akun contoh, me
 │   ├── order.controller.ts         # daftar, detail, buat, ubah pesanan
 │   ├── order-action.controller.ts  # accept [T1], reject, cancel, progress, approve [T2], revise, auto-approve, final
 │   └── payment.controller.ts       # unggah bukti, verifikasi DP / pelunasan [T3], tolak bukti
@@ -58,6 +60,37 @@ src/
 Katalog memakai router `/packages`, `/addons`, dan `/categories`. `GET /options` mengembalikan data pilihan form, termasuk paket dan tambahan per artis. `GET /dashboard` memakai filter yang sama dengan `GET /orders` dan menghitung rekap di seluruh hasil. Preview dan bukti transfer diambil melalui `GET /media?file=...` dengan JWT pemilik pesanan.
 
 Untuk demo dengan frontend React, lihat [README di root repositori](../README.md).
+
+Listing, profil artis, gambar publik, dan tujuan transfer ada di `routes/listing.routes.ts`. Validasi pertanyaan dan jawaban ada di `services/brief.ts`.
+
+## Pembayaran
+
+| Cara | Uang masuk ke | Verifikasi |
+| --- | --- | --- |
+| QRIS dan virtual account | Akun Midtrans platform | Otomatis. Status selalu dibaca ulang dari Midtrans sebelum pesanan berubah. |
+| Transfer langsung | QRIS, rekening, atau e-wallet artis | Artis memeriksa bukti |
+
+`services/gateway.ts` berbicara dengan Midtrans. `services/pembayaran.ts` membuat tagihan dan mencatat pelunasan dalam satu transaksi database.
+
+1. Isi `MIDTRANS_SERVER_KEY` dengan Server Key sandbox.
+2. Di dashboard Midtrans, arahkan Payment Notification URL ke `https://<domain>/api/pembayaran/notifikasi`. Di localhost langkah ini bisa dilewati karena halaman pembayaran memeriksa status sendiri.
+3. Bayar tagihan lewat simulator Midtrans dan pastikan status pesanan berubah.
+
+Tanpa kunci, `PEMBAYARAN_SIMULASI=true` menyalakan mode latihan. Jangan nyalakan di server publik karena pembeli bisa menandai tagihannya sendiri lunas.
+
+Batas saat ini: dana gateway berhenti di akun Midtrans platform. Pencairan ke artis dan pengembalian dana dilakukan manual.
+
+Uji aturan pembayaran dengan Midtrans tiruan, pada database demo yang baru di-seed:
+
+```bash
+npx tsx check-payment.ts
+```
+
+Uji akun, admin, percakapan, ulasan, laporan, dan notifikasi, juga pada database yang baru di-seed:
+
+```bash
+npx tsx check-akun.ts
+```
 
 ## Cara menjalankan
 
@@ -101,6 +134,9 @@ Semua password: **`password123`**
 | Andi Pratama   | andi@komisio.test | BUYER | —                      |
 | Sari Lestari   | sari@komisio.test | BUYER | —                      |
 | Dewi Anggraini | dewi@komisio.test | BUYER | —                      |
+| Admin Komisio  | admin@komisio.test | ADMIN | —                     |
+
+Akun admin sungguhan dibuat dengan `npm run admin -- email@kamu.com "Nama"`, lalu masuk memakai email itu.
 
 ## Pesanan seed untuk skenario uji
 

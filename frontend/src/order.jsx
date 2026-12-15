@@ -10,8 +10,13 @@ import {
   Notice,
   SecureImage,
   useApi,
+  useTitle,
 } from "./ui";
 import { date, label, request, rupiah } from "./api";
+import { dpOf } from "./listing";
+import { PaymentPanel } from "./payment";
+import { AdminOrder } from "./admin";
+import { Chat, Report, ReviewPanel } from "./percakapan";
 
 const stages = ["SKETSA", "LINEART", "PEWARNAAN", "FINAL"];
 const instructions = {
@@ -20,8 +25,8 @@ const instructions = {
     "Menunggu artis menanggapi brief.",
   ],
   MENUNGGU_DP: [
-    "Periksa bukti DP sebelum mulai menggambar.",
-    "Unggah bukti DP untuk memulai pesanan.",
+    "Menunggu pembeli membayar DP.",
+    "Bayar DP supaya artis mulai menggambar.",
   ],
   DIKERJAKAN: [
     "Gambar di studio atau unggah karya dari perangkat.",
@@ -32,8 +37,8 @@ const instructions = {
     "Periksa pratinjau, lalu setujui atau kirim masukan.",
   ],
   MENUNGGU_PELUNASAN: [
-    "Periksa bukti pelunasan untuk membuka file final.",
-    "Unggah bukti pelunasan untuk membuka file final.",
+    "Menunggu pembeli melunasi pesanan.",
+    "Lunasi pesanan untuk membuka file final.",
   ],
   SELESAI: [
     "Pelunasan sudah terverifikasi.",
@@ -50,13 +55,15 @@ export function OrderDetail({ user }) {
   const state = useApi("orders/" + encodeURIComponent(id), { interval: 10000 });
   return (
     <main className="wrap live-shell">
-      <Back to="/orders">Daftar pesanan</Back>
+      <Back to={user.role === "ADMIN" ? "/admin?bagian=pesanan" : "/orders"}>
+        Daftar pesanan
+      </Back>
       <ApiState state={state}>
         {(order) => (
           <OrderContent
             key={order.id}
             order={order}
-            artist={user.role === "ARTIS"}
+            user={user}
             reload={state.retry}
           />
         )}
@@ -65,13 +72,17 @@ export function OrderDetail({ user }) {
   );
 }
 
-function OrderContent({ order, artist, reload }) {
+function OrderContent({ order, user, reload }) {
+  const artist = user.role === "ARTIS";
+  const buyer = user.role === "BUYER"; // admin hanya membaca, tindakannya di AdminOrder
+  useTitle(order.judul);
   const [mode, setMode] = useState("");
   const [confirmation, setConfirmation] = useState(null);
   const [result, setResult] = useState({});
   const [version, setVersion] = useState(null);
   const path = "orders/" + order.id;
   const pending = order.pembayaran.find((p) => p.status === "MENUNGGU");
+  const manual = pending?.cara === "MANUAL"; // bukti transfer, diperiksa artis
   const status = order.status;
   const paying = status === "MENUNGGU_DP" || status === "MENUNGGU_PELUNASAN";
   const isReview = status === "MENUNGGU_REVIEW";
@@ -93,7 +104,7 @@ function OrderContent({ order, artist, reload }) {
     .reduce((sum, p) => sum + Number(p.nominal), 0);
   const due =
     status === "MENUNGGU_DP"
-      ? Math.round(Number(order.totalHarga) * order.persenDPSaatPesan) / 100
+      ? dpOf(Number(order.totalHarga), order.persenDPSaatPesan)
       : Math.max(0, Number(order.totalHarga) - paid);
   const overdue =
     ["DIKERJAKAN", "MENUNGGU_REVIEW"].includes(status) &&
@@ -125,7 +136,13 @@ function OrderContent({ order, artist, reload }) {
   function submit(event) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    if (mode === "edit") return action("", Object.fromEntries(form), "PATCH");
+    if (mode === "edit") {
+      const { judul, deskripsiBrief, ...answers } = Object.fromEntries(form);
+      const jawaban = Object.fromEntries(
+        Object.entries(answers).map(([key, value]) => [key.slice(2), value]),
+      );
+      return action("", { judul, deskripsiBrief, jawaban }, "PATCH");
+    }
     if (mode === "progress") {
       form.set("tahap", order.tahap);
       form.set("versi", latest?.id ?? 0);
@@ -135,9 +152,7 @@ function OrderContent({ order, artist, reload }) {
       form.set("versi", latest.id);
     }
     return action(
-      { payment: "/payments", progress: "/progress", revision: "/revise" }[
-        mode
-      ],
+      { progress: "/progress", revision: "/revise" }[mode],
       form,
     );
   }
@@ -228,6 +243,45 @@ function OrderContent({ order, artist, reload }) {
     </section>
   );
 
+  // Sebelum ada gambar, brief adalah isi utama halaman. Setelah itu pindah ke samping.
+  const briefFirst = !latest;
+  const brief = (
+    <section className="live-panel live-stack brief">
+      <h2>Brief</h2>
+      {order.jawaban
+        .filter((j) => j.jawaban || j.gambar.length)
+        .map((j) => (
+          <div key={j.id}>
+            <h3>{j.teks}</h3>
+            {j.jawaban && <p className="preserve-lines">{j.jawaban}</p>}
+            {j.gambar.length > 0 && (
+              <div className="references">
+                {j.gambar.map((file, index) => (
+                  <SecureImage
+                    key={file}
+                    file={file}
+                    alt={"Referensi " + (index + 1)}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+        ))}
+      {order.deskripsiBrief && (
+        <div>
+          {order.jawaban.length > 0 && <h3>Catatan tambahan</h3>}
+          <p className="preserve-lines">{order.deskripsiBrief}</p>
+        </div>
+      )}
+      {order.hakPakaiSaatPesan && (
+        <div>
+          <h3>Hak pakai</h3>
+          <p>{order.hakPakaiSaatPesan}</p>
+        </div>
+      )}
+    </section>
+  );
+
   return (
     <div className="live-stack">
       <div className="live-heading">
@@ -237,8 +291,9 @@ function OrderContent({ order, artist, reload }) {
           </small>
           <h1>{order.judul}</h1>
           <p>
-            {artist ? "Pembeli" : "Artis"} ·{" "}
-            {artist ? order.buyer.nama : order.artis.nama}
+            {!buyer && "Pembeli · " + order.buyer.nama}
+            {!artist && !buyer && ", "}
+            {!artist && "Artis · " + order.artis.nama}
           </p>
         </div>
         <div className="live-actions">
@@ -265,21 +320,26 @@ function OrderContent({ order, artist, reload }) {
       </ol>
       <div className="order-workspace">
         <section className="live-stack">
+          {!artist && !buyer && (
+            <AdminOrder order={order} paid={paid} reload={reload} />
+          )}
           {isReview && previewPanel}
           <div className="live-panel order-action">
             <div className="live-stack">
               <h2>
-                {status === "MENUNGGU_REVIEW"
+                {buyer && isReview
                   ? "Tinjau " + label(order.tahap).toLowerCase()
                   : label(status)}
               </h2>
-              <p>
-                {pending && paying
-                  ? artist
-                    ? "Bukti pembayaran siap diperiksa."
-                    : "Bukti sudah dikirim. Menunggu verifikasi artis."
-                  : instructions[status]?.[artist ? 0 : 1]}
-              </p>
+              {(artist || buyer) && (
+                <p>
+                  {manual && paying
+                    ? artist
+                      ? "Bukti pembayaran siap diperiksa."
+                      : "Bukti sudah dikirim. Menunggu verifikasi artis."
+                    : instructions[status]?.[artist ? 0 : 1]}
+                </p>
+              )}
               {paying && (
                 <div className="pair">
                   <span>{status === "MENUNGGU_DP" ? "DP" : "Pelunasan"}</span>
@@ -344,7 +404,7 @@ function OrderContent({ order, artist, reload }) {
                     </button>
                   </>
                 )}
-                {!artist && status === "DIAJUKAN" && (
+                {buyer && status === "DIAJUKAN" && (
                   <>
                     <button
                       className="primary"
@@ -387,15 +447,7 @@ function OrderContent({ order, artist, reload }) {
                       Batalkan
                     </button>
                   )}
-                {!artist && paying && !pending && (
-                  <button
-                    className="primary"
-                    onClick={() => formMode("payment")}
-                  >
-                    Unggah bukti {status === "MENUNGGU_DP" ? "DP" : "pelunasan"}
-                  </button>
-                )}
-                {artist && paying && pending && (
+                {artist && paying && manual && (
                   <>
                     <button
                       className="primary"
@@ -441,7 +493,7 @@ function OrderContent({ order, artist, reload }) {
                     </button>
                   </>
                 )}
-                {!artist &&
+                {buyer &&
                   status === "DIKERJAKAN" &&
                   order.tahap === "SKETSA" && (
                     <button
@@ -458,7 +510,7 @@ function OrderContent({ order, artist, reload }) {
                       Batalkan
                     </button>
                   )}
-                {!artist && isReview && latest && preview?.id === latest.id && (
+                {buyer && isReview && latest && preview?.id === latest.id && (
                   <>
                     <button
                       className="primary"
@@ -519,7 +571,7 @@ function OrderContent({ order, artist, reload }) {
                       Setujui otomatis
                     </button>
                   )}
-                {!artist && status === "SELESAI" && (
+                {buyer && status === "SELESAI" && (
                   <button
                     className="primary"
                     disabled={result.busy}
@@ -531,6 +583,9 @@ function OrderContent({ order, artist, reload }) {
                 )}
               </div>
             </div>
+            {buyer && paying && (
+              <PaymentPanel order={order} pending={pending} reload={reload} />
+            )}
             {mode && mode !== "compare" && (
               <form
                 className="live-stack action-form"
@@ -547,31 +602,44 @@ function OrderContent({ order, artist, reload }) {
                         maxLength={120}
                       />
                     </Field>
-                    <Field title="Brief">
+                    {order.jawaban
+                      .filter((j) => j.tipe !== "GAMBAR")
+                      .map((j) => (
+                        <Field
+                          key={j.id}
+                          title={j.teks}
+                          hint={j.wajib ? undefined : "Boleh dilewati"}
+                        >
+                          {j.tipe === "PILIHAN" ? (
+                            <select
+                              name={"j-" + j.id}
+                              defaultValue={j.jawaban}
+                              required={j.wajib}
+                            >
+                              <option value="">Pilih jawaban</option>
+                              {j.opsi.map((option) => (
+                                <option key={option}>{option}</option>
+                              ))}
+                            </select>
+                          ) : (
+                            <textarea
+                              name={"j-" + j.id}
+                              defaultValue={j.jawaban}
+                              required={j.wajib}
+                              maxLength={4000}
+                              rows={3}
+                            />
+                          )}
+                        </Field>
+                      ))}
+                    <Field
+                      title={order.jawaban.length ? "Catatan tambahan" : "Brief"}
+                    >
                       <textarea
                         name="deskripsiBrief"
                         defaultValue={order.deskripsiBrief}
-                        required
+                        required={!order.jawaban.length}
                         maxLength={4000}
-                      />
-                    </Field>
-                  </>
-                )}
-                {mode === "payment" && (
-                  <>
-                    <p>
-                      Unggah bukti transfer yang sudah dilakukan sesuai
-                      kesepakatan dengan artis.
-                    </p>
-                    <Field title="Nomor referensi">
-                      <input required name="nomorReferensi" maxLength={120} />
-                    </Field>
-                    <Field title="Bukti transfer">
-                      <input
-                        name="bukti"
-                        type="file"
-                        accept={imageTypes}
-                        required
                       />
                     </Field>
                   </>
@@ -631,12 +699,17 @@ function OrderContent({ order, artist, reload }) {
               </form>
             )}
           </div>
-          {!isReview && previewPanel}
+          {status === "SELESAI" && (
+            <ReviewPanel order={order} buyer={buyer} reload={reload} />
+          )}
+          {briefFirst && brief}
+          {!isReview && (!briefFirst || latest) && previewPanel}
+          <Chat order={order} user={user} />
         </section>
         <aside className="live-stack order-side">
+          {!briefFirst && brief}
           <section className="live-panel live-stack">
-            <h2>Brief & biaya</h2>
-            <p className="preserve-lines">{order.deskripsiBrief}</p>
+            <h2>Biaya</h2>
             <div className="pair">
               <span>{order.paket.nama}</span>
               <b>{rupiah(order.hargaSaatPesan)}</b>
@@ -674,11 +747,22 @@ function OrderContent({ order, artist, reload }) {
           </section>
           <section className="live-panel live-stack">
             <h2>Pembayaran</h2>
-            {!order.pembayaran.length && <p>Belum ada bukti pembayaran.</p>}
+            {!order.pembayaran.length && <p>Belum ada pembayaran.</p>}
+            {order.pengembalian.map((p) => (
+              <div key={p.id}>
+                <div className="pair">
+                  <span>Dana kembali</span>
+                  <b>{rupiah(p.nominal)}</b>
+                </div>
+                <small>
+                  {date(p.createdAt)} · Referensi {p.nomorReferensi}
+                </small>
+              </div>
+            ))}
             {[...order.pembayaran].reverse().map((payment) => (
               <details
                 key={payment.id}
-                open={pending?.id === payment.id || undefined}
+                open={(manual && pending.id === payment.id) || undefined}
               >
                 <summary>
                   {payment.jenis === "DP" ? "DP" : "Pelunasan"} ·{" "}
@@ -686,11 +770,18 @@ function OrderContent({ order, artist, reload }) {
                 </summary>
                 <div className="live-stack payment-proof">
                   <Badge status={payment.status} />
+                  <small>
+                    {{ QRIS: "QRIS", VA: "Virtual account" }[payment.cara] ??
+                      "Transfer ke artis"}
+                    {payment.tagihan?.mode === "simulasi" && " (mode latihan)"}
+                  </small>
                   <small>Referensi {payment.nomorReferensi}</small>
-                  <SecureImage
-                    file={payment.buktiPath}
-                    alt={"Bukti " + payment.jenis}
-                  />
+                  {payment.buktiPath && (
+                    <SecureImage
+                      file={payment.buktiPath}
+                      alt={"Bukti " + payment.jenis}
+                    />
+                  )}
                 </div>
               </details>
             ))}
@@ -708,6 +799,21 @@ function OrderContent({ order, artist, reload }) {
               ))}
             </ol>
           </section>
+          {(artist || buyer) && (
+            <Report
+              jenis="PESANAN"
+              targetId={order.id}
+              title="Minta bantuan admin"
+              label="Minta bantuan admin"
+            >
+              <p>
+                Admin bisa membaca pesanan ini beserta percakapannya.
+                {buyer &&
+                  paid > 0 &&
+                  " Untuk minta dana kembali, tulis juga bank dan nomor rekening tujuan."}
+              </p>
+            </Report>
+          )}
         </aside>
       </div>
       {confirmation && (

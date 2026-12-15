@@ -1,8 +1,10 @@
 # Komisio di Firebase
 
-Aplikasi cloud tersedia di [komisio-its.web.app](https://komisio-its.web.app). Web App terdaftar sebagai **Komisio Web** di proyek **komisio-its**. Firestore Standard memakai database `(default)` di Jakarta (`asia-southeast2`).
+Studio cloud tersedia di [komisio-its.web.app/awan](https://komisio-its.web.app/awan/), satu situs dengan marketplace. Web App terdaftar sebagai **Komisio Web** di proyek **komisio-its**. Firestore Standard memakai database `(default)` di Jakarta (`asia-southeast2`).
 
-Email/password, Google, dan Phone provider aktif. Akun email harus diverifikasi sebelum dapat menyimpan gambar. Firebase membatasi pengiriman SMS ke Indonesia. Pada paket Spark, kode SMS sungguhan memerlukan aktivasi billing, sehingga UI produksi mengarahkan pengguna ke email atau Google. Alur OTP tetap bisa dicoba lewat emulator lokal. [Batas Firebase Authentication](https://firebase.google.com/docs/auth/limits)
+Akun yang sama dipakai di marketplace. Daftar, masuk, verifikasi, dan atur ulang sandi bisa dilakukan di salah satunya, dan keluar berlaku untuk keduanya.
+
+Email/password, Google, dan Phone provider aktif. Akun email harus diverifikasi sebelum dapat menyimpan gambar atau memakai marketplace. Akun yang hanya punya nomor telepon bisa memakai studio cloud, tetapi tidak marketplace. Firebase membatasi pengiriman SMS ke Indonesia. Pada paket Spark, kode SMS sungguhan memerlukan aktivasi billing, sehingga UI produksi mengarahkan pengguna ke email atau Google. Alur OTP tetap bisa dicoba lewat emulator lokal. [Batas Firebase Authentication](https://firebase.google.com/docs/auth/limits)
 
 Jika tim memilih mengaktifkan billing dan penggunaan SMS, set `VITE_FIREBASE_SMS_ENABLED=true` pada lingkungan build Firebase, lalu deploy ulang Hosting. Kebijakan wilayah SMS tetap diberlakukan di Firebase Authentication.
 
@@ -18,11 +20,11 @@ Jika tim memilih mengaktifkan billing dan penggunaan SMS, set `VITE_FIREBASE_SMS
 
 ```pwsh
 npm ci --prefix frontend
-npm run build:firebase --prefix frontend
-npx -y firebase-tools@latest deploy --project komisio-its --only firestore,hosting
+npx -y firebase-tools@latest deploy --project komisio-its --only firestore
+npx -y firebase-tools@latest deploy --project komisio-its --only hosting --config firebase.marketplace.json
 ```
 
-Perintah Hosting melakukan build ulang melalui hook `predeploy`. Jangan menaruh service account, refresh token, atau kredensial Google Cloud di repo. Konfigurasi SDK Web yang diregistrasi melalui Firebase CLI memang dikirim ke browser. Akses data diperiksa oleh Firebase Authentication dan aturan Firestore.
+Jangan deploy Hosting tanpa `--config firebase.marketplace.json`, karena marketplace akan tergantikan studio saja. Perintah Hosting melakukan build ulang melalui hook `predeploy`. Jangan menaruh service account, refresh token, atau kredensial Google Cloud di repo. Konfigurasi SDK Web yang diregistrasi melalui Firebase CLI memang dikirim ke browser. Akses data diperiksa oleh Firebase Authentication dan aturan Firestore.
 
 ## Uji tanpa mengirim email atau SMS
 
@@ -41,6 +43,22 @@ npm run dev:firebase --prefix frontend -- --host 127.0.0.1 --port 5184 --strictP
 
 Di terminal ketiga, jalankan `node frontend/check-firebase.cjs`. Uji memakai Chrome dan Playwright dari dependency `modern`. Uji mencakup verifikasi email dan OTP emulasi, penyimpanan layer lintas perangkat, pencegahan akses antar akun, limit slot, dan hapus data. Tidak ada pesan yang dikirim kepada pengguna sungguhan.
 
+### Login marketplace
+
+Uji login, notifikasi, percakapan, ulasan, laporan, dan admin memakai emulator yang sama ditambah server API. Isi dulu database demo dengan seed, lalu dari folder `backend`:
+
+```pwsh
+$env:FIREBASE_PROJECT_ID='demo-komisio'; $env:FIREBASE_AUTH_EMULATOR_HOST='127.0.0.1:9099'; npm run dev
+```
+
+```pwsh
+$env:VITE_FIREBASE_EMULATORS='true'; npm run dev --prefix frontend -- --port 5199 --strictPort
+```
+
+```pwsh
+node frontend/check-akun.cjs
+```
+
 ## Versi tugas kuliah
 
-Versi cloud menyediakan akun, kanvas, dan pustaka gambar pribadi. Alur pesanan, pembayaran, revisi pesanan, serta dashboard tetap ada di build lokal dengan Express dan PostgreSQL. Lihat [panduan demo kelas](../README.md#jalankan-demo-lokal). Akun seed dari database demo dan data lokal tidak disalin ke proyek Firebase.
+Versi cloud menyediakan akun, kanvas, dan pustaka gambar pribadi. Alur pesanan, pembayaran, revisi pesanan, serta dashboard ada di marketplace dengan Express dan PostgreSQL. Lihat [panduan demo kelas](../README.md#jalankan-demo-lokal) atau [panduan marketplace online](deploy-neon.md). Akun seed dari database demo dan data lokal tidak disalin ke proyek Firebase.

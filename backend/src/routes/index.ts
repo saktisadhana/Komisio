@@ -3,6 +3,11 @@ import { prisma } from "../lib/prisma";
 import { authRouter } from "./auth.routes";
 import { orderRouter } from "./order.routes";
 import { catalogRouter } from "./catalog.routes";
+import { listingRouter } from "./listing.routes";
+import { notifikasiRouter } from "./notifikasi.routes";
+import { adminRouter } from "./admin.routes";
+import { kirimLaporan } from "../controllers/percakapan.controller";
+import { notifikasiMidtrans } from "../controllers/payment.controller";
 import { requireAuth } from "../middlewares/auth";
 import { filterDariQuery } from "../controllers/order.controller";
 import { monitor } from "../services/monitoring";
@@ -21,7 +26,12 @@ router.get("/health", async (_req, res) => {
 
 router.use("/auth", authRouter); // Nasar
 router.use("/orders", orderRouter); // Nasar (+ Anggota 4)
+router.use("/notifikasi", notifikasiRouter);
+router.use("/admin", adminRouter);
+router.post("/laporan", requireAuth, kirimLaporan);
 router.use(catalogRouter);
+router.use(listingRouter);
+router.post("/pembayaran/notifikasi", notifikasiMidtrans);
 router.get("/media", requireAuth, privateMedia);
 
 router.get(["/dashboard", "/dashboard/summary"], requireAuth, async (req, res) => {

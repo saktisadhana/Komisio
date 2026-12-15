@@ -11,7 +11,7 @@ export function averageStageDays(
   const samples: Record<string, number[]> = {};
   let started: number | undefined;
   for (const log of logs) {
-    if (log.aksi === "VERIFIKASI_DP") started = log.waktu.getTime();
+    if (log.aksi.startsWith("VERIFIKASI_DP")) started = log.waktu.getTime();
     if (
       log.statusLama === "MENUNGGU_REVIEW" &&
       /^(SETUJUI_WIP|SETUJUI_OTOMATIS)_/.test(log.aksi)
@@ -49,7 +49,7 @@ export async function monitor(
     where,
     _count: { _all: true },
   });
-  const [statuses, stages, categories, earnings, artistSlot, rows] =
+  const [statuses, stages, categories, earnings, refunds, artistSlot, rows] =
     await prisma.$transaction(
       [
         byStatus,
@@ -59,6 +59,7 @@ export async function monitor(
           where: { status: "TERVERIFIKASI", order: where },
           _sum: { nominal: true },
         }),
+        prisma.pengembalian.aggregate({ where: { order: where }, _sum: { nominal: true } }),
         prisma.user.findUnique({
           where: { id: userId },
           select: { slotMaks: true, slotTerpakai: true },
@@ -91,7 +92,7 @@ export async function monitor(
     kategori: Object.fromEntries(
       categories.map((row) => [row.kategoriId, row._count._all]),
     ),
-    terverifikasi: earnings._sum.nominal ?? 0,
+    terverifikasi: Number(earnings._sum.nominal ?? 0) - Number(refunds._sum.nominal ?? 0),
     slot: artist ? artistSlot : null,
     terlambat: rows.filter(
       (order) =>

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { openPaint } from "../../modern/paint.js";
 import paper from "../../modern/assets/work.png";
-import { request } from "./api";
+import { API, request } from "./api";
 
 export default function Studio({ session }) {
   const { id } = useParams();
@@ -31,6 +31,7 @@ export default function Studio({ session }) {
       null,
       {
         session,
+        server: API,
         back: id ? "/orders/" + encodeURIComponent(id) : "/",
         request: async (path, body) =>
           (
