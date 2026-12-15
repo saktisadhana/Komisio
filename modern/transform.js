@@ -8,9 +8,10 @@ export function transformLayer(dialog, source, composite, commit) {
  <div class="pc-transform-options">
  <div class="pc-pair-actions"><button data-x="box" class="outline">Pilih area</button><button data-x="all" class="outline">Semua</button></div>
  <p>Seret untuk memindahkan area di layer aktif.</p>
- <label>Skala <output>100%</output><input type="range" min="10" max="300" value="100"></label>
- <label>Putaran <output>0°</output><input type="range" min="-180" max="180" value="0"></label>
+ <label>Skala <output>100%</output><input aria-label="Skala transformasi" type="range" min="10" max="300" value="100"></label>
+ <label>Putaran <output>0°</output><input aria-label="Putaran transformasi" type="range" min="-180" max="180" value="0"></label>
  <label class="pc-check"><input type="checkbox" data-x="flip">Balik horizontal</label>
+ <label class="pc-check"><input type="checkbox" data-x="flip-y">Balik vertikal</label>
  <label class="pc-check"><input type="checkbox" data-x="copy">Pertahankan aslinya</label>
  <button class="primary" data-x="apply">Terapkan</button></div></div>`;
   const view = dialog.querySelector("canvas"),
@@ -39,7 +40,7 @@ export function transformLayer(dialog, source, composite, commit) {
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(rotation);
-    ctx.scale(find("flip").checked ? -factor : factor, factor);
+    ctx.scale(find("flip").checked ? -factor : factor, find("flip-y").checked ? -factor : factor);
     ctx.drawImage(
       source,
       box.x,
@@ -69,6 +70,7 @@ export function transformLayer(dialog, source, composite, commit) {
     scale.value = 100;
     angle.value = 0;
     find("flip").checked = false;
+    find("flip-y").checked = false;
     box = { x: 0, y: 0, w, h };
     mode(select);
     draw();

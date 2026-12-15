@@ -11,6 +11,7 @@ Marketplace tayang di [komisio-its.web.app](https://komisio-its.web.app), dengan
 | Frontend · React, React Router, Tailwind CSS, Vite | [frontend/](frontend/) |
 | Backend · Express, Prisma, PostgreSQL | [backend/](backend/) |
 | Mesin kanvas dan transfer file proyek melalui Wi-Fi | [modern/](modern/) |
+| Studio gambar: alat, teks, layer, transformasi, dan ekspor | [Panduan studio](modern/FIGCRAFT-STUDIO.md) |
 | Proses bisnis dan ERD | [Alur status](backend/docs/01-proses-bisnis.md) · [ERD](backend/docs/02-erd.md) |
 | Presentasi | [Urutan slide dan diagram](docs/presentasi.md) |
 | Brief | [Brief dosen](https://docs.google.com/document/d/1DdF6iUL6740VvTgaAowZbFk0TQzlr4uEkerDvEFx090/edit) · [Brief Komisio](https://docs.google.com/document/d/1xvseZA6do93LJ60PzHriUHoalBLSx8DROBAMW4mcwdo/edit) |
