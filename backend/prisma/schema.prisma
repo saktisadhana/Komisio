@@ -224,6 +224,7 @@ model Order {
   jawaban              Json        @default("[]") // salinan pertanyaan + jawaban saat dipesan
   hakPakaiSaatPesan    String      @default("")
   batasDP              DateTime? // diisi saat artis menerima pesanan (T1)
+  batasPelunasan       DateTime? // 72 jam sejak FINAL disetujui
   batasReview          DateTime? // diisi saat artis mengunggah WIP
   fileFinalPath        String? // diisi saat file final diunggah
   tahapDimulaiPada     DateTime? // diisi saat DP diverifikasi, diperbarui setiap tahap maju

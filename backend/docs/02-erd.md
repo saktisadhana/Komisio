@@ -1,39 +1,104 @@
 # ERD Komisio
 
-11 tabel. Diagram ini otomatis tampil sebagai gambar di GitHub.
+**18 entitas · 152 kolom · 25 relasi foreign key** sesuai [skema Prisma](../prisma/schema.prisma) dan [migrasi PostgreSQL](../prisma/migrations/).
+
+[Perbesar diagram SVG](02-erd.svg) · [Daftar relasi](#daftar-relasi) · [Nilai enum](#nilai-enum)
+
+![ERD Komisio dengan atribut, tipe data, kunci dan kardinalitas Crow’s Foot](02-erd.svg)
+
+## Cara membaca diagram
+
+Baca tanda di ujung garis dekat entitas yang ingin dihitung. Dua garis tegak berarti tepat satu, lingkaran dan garis berarti nol atau satu, sedangkan lingkaran dan kaki gagak berarti nol atau banyak.
+
+- **PK** menandai kunci utama, **FK** kunci asing, dan **UK** nilai unik. Tanda `?` pada tipe Prisma berarti kolom boleh bernilai `NULL`. Tanda `[]` berarti larik.
+- Setiap `Order` memiliki satu pembeli dan satu artis. Kedua garis ke `User` mewakili peran berbeda melalui `buyerId` dan `artisId`.
+- Setiap `Paket` boleh tanpa kategori. Setiap `Order` wajib memiliki satu kategori.
+- `ProfilArtis.artisId` dan `Ulasan.orderId` masing-masing berfungsi sebagai PK sekaligus FK. Satu pengguna memiliki paling banyak satu profil artis dan satu pesanan memiliki paling banyak satu ulasan.
+- `Laporan.targetId` ditafsirkan berdasarkan `jenis` oleh aplikasi. Database hanya menetapkan FK untuk pelapor pada tabel ini.
+
+## Daftar relasi
+
+Setiap nama kolom di baris yang sama mewakili satu relasi tersendiri. Misalnya, satu pengguna dapat membuat 0..N pesanan sebagai pembeli dan mengerjakan 0..N pesanan sebagai artis.
+
+| Induk | Anak dan kolom FK | Induk per anak | Anak per induk |
+|---|---|:---:|:---:|
+| `User.id` | `ProfilArtis.artisId` | 1 | 0..1 |
+| `User.id` | `MetodeBayar.artisId` | 1 | 0..N |
+| `User.id` | `Paket.artisId` | 1 | 0..N |
+| `User.id` | `AddOn.artisId` | 1 | 0..N |
+| `User.id` | `Order.buyerId`, `Order.artisId` | 1 | 0..N |
+| `User.id` | `LogAktivitas.userId` | 1 | 0..N |
+| `User.id` | `Notifikasi.userId` | 1 | 0..N |
+| `User.id` | `LanggananPush.userId` | 1 | 0..N |
+| `User.id` | `Pesan.pengirimId` | 1 | 0..N |
+| `User.id` | `Ulasan.artisId` | 1 | 0..N |
+| `User.id` | `Laporan.pelaporId` | 1 | 0..N |
+| `User.id` | `Pengembalian.adminId` | 1 | 0..N |
+| `User.id` | `LogAdmin.adminId` | 1 | 0..N |
+| `Kategori.id` | `Paket.kategoriId` | 0..1 | 0..N |
+| `Kategori.id` | `Order.kategoriId` | 1 | 0..N |
+| `Paket.id` | `Order.paketId` | 1 | 0..N |
+| `AddOn.id` | `OrderAddOn.addOnId` | 1 | 0..N |
+| `Order.id` | `OrderAddOn.orderId` | 1 | 0..N |
+| `Order.id` | `ProgressUpdate.orderId` | 1 | 0..N |
+| `Order.id` | `Pembayaran.orderId` | 1 | 0..N |
+| `Order.id` | `LogAktivitas.orderId` | 1 | 0..N |
+| `Order.id` | `Pesan.orderId` | 1 | 0..N |
+| `Order.id` | `Ulasan.orderId` | 1 | 0..1 |
+| `Order.id` | `Pengembalian.orderId` | 1 | 0..N |
+
+## Nilai enum
+
+| Tipe | Nilai yang diizinkan |
+|---|---|
+| `Role` | `ARTIS`, `BUYER`, `ADMIN` |
+| `StatusOrder` | `DIAJUKAN`, `MENUNGGU_DP`, `DIKERJAKAN`, `MENUNGGU_REVIEW`, `MENUNGGU_PELUNASAN`, `SELESAI`, `DITOLAK`, `DIBATALKAN` |
+| `Tahap` | `SKETSA`, `LINEART`, `PEWARNAAN`, `FINAL` |
+| `Keputusan` | `MENUNGGU`, `SETUJU`, `REVISI` |
+| `JenisPembayaran` | `DP`, `PELUNASAN` |
+| `StatusPembayaran` | `MENUNGGU`, `TERVERIFIKASI`, `DITOLAK`, `KEDALUWARSA` |
+| `CaraBayar` | `MANUAL`, `QRIS`, `VA` |
+| `JenisLaporan` | `PESANAN`, `LISTING`, `PROFIL`, `ULASAN` |
+| `JenisMetode` | `QRIS`, `BANK`, `EWALLET` |
+
+<details>
+<summary>Diagram Mermaid yang dapat disunting</summary>
+
 
 ```mermaid
 erDiagram
     User ||--o| ProfilArtis : "punya halaman (artis)"
-    User ||--o{ MetodeBayar : "menerima transfer (artis)"
-    User ||--o{ Paket : "memiliki (artis)"
-    Kategori |o--o{ Paket : "gaya listing"
-    User ||--o{ AddOn : "memiliki (artis)"
-    User ||--o{ Order : "memesan (buyer)"
-    User ||--o{ Order : "mengerjakan (artis)"
-    User ||--o{ LogAktivitas : "melakukan"
-    Paket ||--o{ Order : "dipilih di"
-    Kategori ||--o{ Order : "mengelompokkan"
+    User ||..o{ MetodeBayar : "menerima transfer (artis)"
+    User ||..o{ Paket : "memiliki (artis)"
+    Kategori |o..o{ Paket : "gaya listing"
+    User ||..o{ AddOn : "memiliki (artis)"
+    User ||..o{ Order : "memesan (buyer)"
+    User ||..o{ Order : "mengerjakan (artis)"
+    User ||..o{ LogAktivitas : "melakukan"
+    Paket ||..o{ Order : "dipilih di"
+    Kategori ||..o{ Order : "mengelompokkan"
     Order ||--o{ OrderAddOn : "punya"
     AddOn ||--o{ OrderAddOn : "dipakai di"
-    Order ||--o{ ProgressUpdate : "punya WIP"
-    Order ||--o{ Pembayaran : "dibayar lewat"
-    Order ||--o{ LogAktivitas : "dicatat di"
-    Order ||--o{ Pesan : "percakapan"
-    User ||--o{ Pesan : "mengirim"
+    Order ||..o{ ProgressUpdate : "punya WIP"
+    Order ||..o{ Pembayaran : "dibayar lewat"
+    Order ||..o{ LogAktivitas : "dicatat di"
+    Order ||..o{ Pesan : "percakapan"
+    User ||..o{ Pesan : "mengirim"
     Order ||--o| Ulasan : "dinilai"
-    Order ||--o{ Pengembalian : "dana kembali"
-    User ||--o{ Notifikasi : "menerima"
-    User ||--o{ LanggananPush : "perangkat"
-    User ||--o{ Laporan : "melapor"
-    User ||--o{ LogAdmin : "tindakan admin"
+    User ||..o{ Ulasan : "menerima"
+    User ||..o{ Pengembalian : "mencatat (admin)"
+    Order ||..o{ Pengembalian : "dana kembali"
+    User ||..o{ Notifikasi : "menerima"
+    User ||..o{ LanggananPush : "perangkat"
+    User ||..o{ Laporan : "melapor"
+    User ||..o{ LogAdmin : "tindakan admin"
 
     User {
         int id PK
         string nama
         string email UK
         string password "nullable, hanya akun contoh"
-        string firebaseUid "nullable, UK"
+        string firebaseUid UK "nullable"
         Role role "ARTIS | BUYER | ADMIN"
         datetime ditutupPada "nullable"
         string alasanTutup "nullable"
@@ -77,6 +142,7 @@ erDiagram
         string_array gambar "pertama = sampul"
         json pertanyaan "teks, tipe, wajib, opsi"
         boolean terbit "false = draf / ditutup"
+        string ditahan "nullable, alasan moderasi"
         datetime createdAt
     }
     AddOn {
@@ -107,6 +173,7 @@ erDiagram
         json jawaban "salinan pertanyaan + jawaban"
         string hakPakaiSaatPesan
         datetime batasDP "nullable"
+        datetime batasPelunasan "nullable, 72 jam sejak persetujuan final"
         datetime batasReview "nullable"
         string fileFinalPath "nullable"
         datetime tahapDimulaiPada "nullable"
@@ -127,6 +194,7 @@ erDiagram
         string catatanArtis "nullable"
         Keputusan keputusan "MENUNGGU | SETUJU | REVISI"
         string catatanBuyer "nullable"
+        string gambarRevisiPath "nullable"
         datetime createdAt
         datetime diputuskanPada "nullable"
     }
@@ -215,7 +283,7 @@ erDiagram
     }
 ```
 
-Keterangan: `PK` = primary key, `FK` = foreign key, `UK` = unique.
+</details>
 
 ## Relasi yang diminta brief
 
@@ -229,13 +297,13 @@ Keterangan: `PK` = primary key, `FK` = foreign key, `UK` = unique.
 
 | Keputusan | Alasan |
 |---|---|
-| Artis dan pembeli dalam satu tabel `User` dengan kolom `role` | Login cukup satu tabel; JWT cukup menyimpan `id` dan `role`. |
+| Artis, pembeli, dan admin dalam satu tabel `User` dengan kolom `role` | Login cukup satu tabel; JWT cukup menyimpan `id` dan `role`. |
 | Jumlah revisi **tidak** disimpan sebagai kolom | Dihitung dari `COUNT(ProgressUpdate WHERE keputusan = REVISI AND tahap = tahap sekarang)`. Satu sumber data, tidak bisa saling berbeda. |
 | `hargaSaatPesan` di Order dan OrderAddOn | Harga disalin saat memesan. Kalau artis mengubah harga paket nanti, pesanan lama tidak ikut berubah. |
 | Kolom uang memakai `Decimal(12,2)` | `Float` bisa meleset karena pembulatan, contoh `0.1 + 0.2 = 0.30000000000000004`. |
 | `nomorReferensi` unik | Satu bukti transfer tidak bisa dipakai untuk dua pembayaran; database langsung menolak (error Prisma `P2002`). |
 | Primary key OrderAddOn = `(orderId, addOnId)` | Satu add-on hanya bisa muncul sekali per pesanan; jumlahnya diatur lewat kolom `jumlah`. |
-| `onDelete: Cascade` pada tabel detail pesanan | Kalau sebuah Order dihapus, OrderAddOn, ProgressUpdate, Pembayaran, dan LogAktivitas miliknya ikut terhapus. |
+| `onDelete: Cascade` pada tabel detail pesanan | Kalau sebuah Order dihapus, OrderAddOn, ProgressUpdate, Pembayaran, LogAktivitas, Pesan, Ulasan, dan Pengembalian miliknya ikut terhapus. |
 | `tahapDimulaiPada` di Order | Untuk mengecek **Terlambat**: status `DIKERJAKAN` dan `now − tahapDimulaiPada > targetHariSaatPesan`. `MENUNGGU_REVIEW` tidak dihitung. Saat pembeli meminta revisi, nilainya digeser maju sebanyak lama WIP menunggu tinjauan, jadi waktu tunggu itu tidak dibebankan ke artis. |
 | `diputuskanPada` (ProgressUpdate) dan `diverifikasiPada` (Pembayaran) | Untuk menghitung **rata-rata lama setiap tahap** di dashboard. |
 | Listing memakai tabel `Paket` | Listing adalah paket yang ditampilkan ke publik. Satu tabel menghindari harga ganda yang bisa berbeda. |

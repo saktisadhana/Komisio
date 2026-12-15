@@ -106,13 +106,13 @@ export function Terms() {
               <li>Artis menerima atau menolak brief.</li>
               <li>
                 Setelah diterima, pembeli membayar uang muka (DP) dalam 2 hari.
-                Kalau batas itu lewat, artis boleh membatalkan pesanan.
+                Setelah tenggat, artis boleh membatalkan jika tidak ada bukti atau tagihan yang menunggu.
               </li>
               <li>
                 Artis mengerjakan sketsa, lineart, pewarnaan, lalu final.
                 Pembeli meninjau setiap tahap.
               </li>
-              <li>Pembeli melunasi sisa harga setelah tahap final disetujui.</li>
+              <li>Pembeli punya 3 hari untuk melunasi sejak tahap final disetujui, termasuk lewat persetujuan otomatis. Setelah itu artis boleh membatalkan jika tidak ada bukti atau tagihan yang menunggu.</li>
               <li>Pesanan selesai dan pembeli mengunduh file final.</li>
             </ol>
             <p>
@@ -165,7 +165,7 @@ export function Terms() {
           "Pembatalan",
           <p>
             Pembeli bebas membatalkan sebelum artis menerima brief. Setelah DP
-            dibayar, pembeli hanya bisa membatalkan selama tahap sketsa dan DP
+            dibayar, pembeli hanya bisa membatalkan saat sketsa berstatus dikerjakan dan DP
             tidak kembali. Aturan lengkapnya ada di {refund}.
           </p>,
         ],
@@ -284,12 +284,16 @@ const STAGES = [
   ["Brief ditolak artis", "Belum ada pembayaran."],
   [
     "Menunggu DP",
-    "Pembeli tidak ditagih kalau DP belum dibayar. Artis boleh membatalkan setelah 2 hari.",
+    "Pembeli tidak ditagih kalau DP belum dibayar. Setelah 2 hari, artis boleh membatalkan jika tidak ada pembayaran yang menunggu.",
   ],
-  ["Tahap sketsa", "Pembeli boleh membatalkan. DP tidak kembali."],
+  ["Tahap sketsa", "Pembeli hanya boleh membatalkan saat sketsa berstatus dikerjakan. DP tidak kembali."],
   [
     "Lineart, pewarnaan, dan final",
     "Pembeli tidak bisa membatalkan sepihak. DP tidak kembali.",
+  ],
+  [
+    "Menunggu pelunasan",
+    "Setelah 3 hari sejak persetujuan final, artis boleh membatalkan jika tidak ada pembayaran yang menunggu. File final tetap terkunci dan DP tidak otomatis dikembalikan.",
   ],
   [
     "Selesai",

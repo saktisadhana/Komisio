@@ -94,7 +94,7 @@ Login akun contoh gagal → **401** "Email atau password salah". Token berlaku *
 | `tahap` | `LINEART` | filter |
 | `kategoriId` | `1` | filter |
 | `paketId` | `2` | filter |
-| `sortBy` | `createdAt` \| `totalHarga` \| `batasDP` \| `batasReview` | kolom urutan (default `createdAt`) |
+| `sortBy` | `createdAt` \| `totalHarga` \| `batasDP` \| `batasPelunasan` \| `batasReview` | kolom urutan (default `createdAt`) |
 | `order` | `asc` \| `desc` | arah urutan (default `desc`) |
 | `page` | `1` | halaman (default 1) |
 | `limit` | `10` | jumlah per halaman (default 10, maksimal 50) |
@@ -144,10 +144,11 @@ Jika ada gambar referensi, kirim `multipart/form-data`: field `data` berisi JSON
 | Status salah | Aksi di status yang tidak sesuai → **409** dengan pesan status sekarang dan status yang dibutuhkan. |
 | Aksi ganda | Perpindahan status memakai update bersyarat (`WHERE status = ...`) di dalam transaksi. Permintaan kedua / bersamaan → **409**, tidak ada perubahan ganda. |
 | Batas DP | `batasDP` = waktu diterima + **2 hari**. |
+| Batas pelunasan | `batasPelunasan` = waktu persetujuan FINAL oleh pembeli atau artis + **72 jam**. |
 | Batas review | `batasReview` = waktu WIP diunggah + **3 hari**. Dikosongkan lagi setelah pembeli memutuskan. |
-| Nominal pembayaran | Dihitung backend, tidak dikirim frontend. DP = `totalHarga × Order.persenDPSaatPesan / 100`, dibulatkan ke rupiah. Pelunasan = `totalHarga − DP terverifikasi`. |
+| Nominal pembayaran | Dihitung backend, tidak dikirim frontend. DP = `totalHarga × Order.persenDPSaatPesan / 100`, dibulatkan ke rupiah. Pelunasan = `totalHarga − DP terverifikasi`. Pembuatan pesanan ditolak jika hasil pembulatan membuat DP atau sisa pelunasan nol. |
 | Unggah bukti / buat tagihan | Ditolak **409** jika masih ada pembayaran jenis yang sama berstatus MENUNGGU (bukti manual atau tagihan QRIS/VA aktif), atau `nomorReferensi` sudah pernah dipakai (termasuk bukti yang ditolak). Pengecekan dilakukan setelah baris pesanan dikunci, jadi kiriman bersamaan hanya diterima satu. |
-| Batalkan | Pembeli: `DIAJUKAN`, atau `DIKERJAKAN` + tahap `SKETSA` (DP hangus, slot kembali). Artis: `MENUNGGU_DP` setelah `batasDP` lewat **dan** tidak ada bukti DP atau tagihan QRIS/VA yang masih menunggu (slot kembali). Selain itu **409**. |
+| Batalkan | Pembeli: `DIAJUKAN`, atau `DIKERJAKAN` + tahap `SKETSA` (DP hangus, slot kembali). Artis dapat membatalkan pada `MENUNGGU_DP` mulai `batasDP` atau `MENUNGGU_PELUNASAN` mulai `batasPelunasan` jika tidak ada bukti atau tagihan yang menunggu untuk jenis pembayaran tersebut. Slot kembali. Selain itu **409**. |
 | Revisi | `catatanBuyer` wajib. Kuota habis (`jumlah REVISI tahap ini ≥ Order.kuotaRevisiSaatPesan`) → **409**. Layer `gambar` harus PNG maksimal 2048×2048 (**400**). |
 | Versi | `versi` = id WIP terakhir yang dilihat pengguna. Jika dikirim dan bukan WIP terbaru → **409**. Pada `progress`, `tahap` yang berbeda dari tahap pesanan → **409**. |
 | Verifikasi | `verify` / `reject` hanya untuk pembayaran manual; QRIS/VA → **409**. QRIS/VA lunas memakai transaksi T3 yang sama secara otomatis. |
@@ -157,7 +158,7 @@ Jika ada gambar referensi, kirim `multipart/form-data`: field `data` berisi JSON
 | Respons aksi | `data` = pesanan terbaru setelah aksi (atau pembayaran, untuk unggah/tolak bukti). |
 
 Nama `aksi` di `LogAktivitas`: `BUAT_PESANAN`, `UBAH_PESANAN`, `TERIMA_PESANAN`, `TOLAK_PESANAN`,
-`BATALKAN_PESANAN`, `BATALKAN_DP_HANGUS`, `BATALKAN_DP_LEWAT`, `UNGGAH_BUKTI_DP`, `UNGGAH_BUKTI_PELUNASAN`,
+`BATALKAN_PESANAN`, `BATALKAN_DP_HANGUS`, `BATALKAN_DP_LEWAT`, `BATALKAN_PELUNASAN_LEWAT`, `UNGGAH_BUKTI_DP`, `UNGGAH_BUKTI_PELUNASAN`,
 `VERIFIKASI_DP`, `VERIFIKASI_PELUNASAN`, `VERIFIKASI_DP_OTOMATIS`, `VERIFIKASI_PELUNASAN_OTOMATIS`,
 `TOLAK_BUKTI_DP`, `TOLAK_BUKTI_PELUNASAN`, `BUAT_TAGIHAN_QRIS`, `BUAT_TAGIHAN_VA`, `PEMBAYARAN_PERLU_DITINJAU`,
 `UNGGAH_WIP_<TAHAP>`, `SETUJUI_WIP_<TAHAP>`, `SETUJUI_OTOMATIS_<TAHAP>`, `MINTA_REVISI_<TAHAP>`,

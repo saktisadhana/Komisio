@@ -82,6 +82,11 @@ for (const tahap of ["SKETSA", "LINEART", "PEWARNAAN", "FINAL"]) {
   r = await api("POST", `/orders/${ID.armor}/progress`, T.rina, form(isi));
   cek(`WIP ${tahap} → MENUNGGU_REVIEW`, r.s === 200 && r.data.status === "MENUNGGU_REVIEW" && r.data.tahap === tahap, JSON.stringify(r));
   r = await api("POST", `/orders/${ID.armor}/approve`, T.andi);
+  if (tahap === "FINAL") {
+    const final = (await detail("andi", ID.armor)).progress.at(-1);
+    cek("batas pelunasan 72 jam sejak pembeli menyetujui final",
+      Date.parse(r.data.batasPelunasan) - Date.parse(final.diputuskanPada) === 72 * 3600_000);
+  } else cek("belum ada batas pelunasan pada " + tahap, r.data.batasPelunasan === null);
   const harap = tahap === "FINAL" ? "MENUNGGU_PELUNASAN" : "DIKERJAKAN";
   cek(`Andi setujui ${tahap} → ${harap}`, r.s === 200 && r.data.status === harap, JSON.stringify(r));
 }

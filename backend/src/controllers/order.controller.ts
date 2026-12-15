@@ -4,6 +4,7 @@ import { prisma } from "../lib/prisma";
 import {
   ambilPesananMilik,
   catatLog,
+  hitungDP,
   parseId,
   pastikanStatus,
   ubahStatusBersyarat,
@@ -22,7 +23,7 @@ const includeRingkas = {
   kategori: { select: { id: true, nama: true } },
 } satisfies Prisma.OrderInclude;
 
-const SORT_BOLEH = ["createdAt", "totalHarga", "batasDP", "batasReview"] as const;
+const SORT_BOLEH = ["createdAt", "totalHarga", "batasDP", "batasPelunasan", "batasReview"] as const;
 
 /**
  * Bangun filter Prisma dari query string. Dipakai GET /orders dan bisa dipakai ulang
@@ -198,6 +199,11 @@ export const buatPesanan: RequestHandler = async (req, res) => {
     (sum, a) => sum.add(daftarAddOn.find((x) => x.id === a.addOnId)!.harga.mul(a.jumlah)),
     new Prisma.Decimal(paket.harga),
   );
+
+  const dp = hitungDP(totalHarga, paket.persenDP);
+  if (dp.lte(0) || dp.gte(totalHarga)) {
+    throw new HttpError(400, "DP dan sisa pelunasan harus lebih dari nol setelah pembulatan. Minta artis menyesuaikan harga atau persentase DP.");
+  }
 
   const order = await prisma.$transaction(async (tx) => {
     const o = await tx.order.create({

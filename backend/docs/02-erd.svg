@@ -1,0 +1,900 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2266" height="1814" viewBox="0 0 2266 1814" font-family="Arial, sans-serif">
+<title>Komisio • ERD PostgreSQL</title>
+<rect width="2266" height="1814" fill="white"/>
+<g transform="translate(0 110)">
+<text x="40" y="-44" font-size="36" fill="#152940" font-weight="700" text-anchor="start">Komisio   /   Diagram entitas dan relasi</text>
+<text x="2226" y="-44" font-size="22" fill="#00665f" font-weight="700" text-anchor="end">PostgreSQL     •     18 entitas     /     152 kolom     /     25 relasi</text>
+<g><title>User.id → ProfilArtis.artisId</title>
+<path d="M640 710 L566 710 L566 56 L466 56" stroke="white" stroke-width="8" fill="none"/>
+<path d="M640 710 L566 710 L566 56 L466 56" stroke="#364960" stroke-width="2" fill="none"/>
+<g transform="translate(640 710) rotate(180)">
+<path d="M9 -10 V10" stroke="#364960" stroke-width="2" fill="none"/>
+<path d="M17 -10 V10" stroke="#364960" stroke-width="2" fill="none"/>
+</g>
+<g transform="translate(466 56) rotate(0)">
+<path d="M9 -10 V10" stroke="#364960" stroke-width="2" fill="none"/>
+<circle cx="25" cy="0" r="6" fill="white" stroke="#364960" stroke-width="2"/>
+</g>
+</g>
+<g><title>User.id → MetodeBayar.artisId</title>
+<path d="M640 750 L536 750 L536 424 L466 424" stroke="white" stroke-width="8" fill="none"/>
+<path d="M640 750 L536 750 L536 424 L466 424" stroke="#364960" stroke-width="2" fill="none"/>
+<g transform="translate(640 750) rotate(180)">
+<path d="M9 -10 V10" stroke="#364960" stroke-width="2" fill="none"/>
+<path d="M17 -10 V10" stroke="#364960" stroke-width="2" fill="none"/>
+</g>
+<g transform="translate(466 424) rotate(0)">
+<path d="M0 -9 L17 0 L0 9" stroke="#364960" stroke-width="2" fill="none"/>
+<circle cx="25" cy="0" r="6" fill="white" stroke="#364960" stroke-width="2"/>
+</g>
+</g>
+<g><title>User.id → Notifikasi.userId</title>
+<path d="M640 790 L506 790 L506 696 L466 696" stroke="white" stroke-width="8" fill="none"/>
+<path d="M640 790 L506 790 L506 696 L466 696" stroke="#364960" stroke-width="2" fill="none"/>
+<g transform="translate(640 790) rotate(180)">
+<path d="M9 -10 V10" stroke="#364960" stroke-width="2" fill="none"/>
+<path d="M17 -10 V10" stroke="#364960" stroke-width="2" fill="none"/>
+</g>
+<g transform="translate(466 696) rotate(0)">
+<path d="M0 -9 L17 0 L0 9" stroke="#364960" stroke-width="2" fill="none"/>
+<circle cx="25" cy="0" r="6" fill="white" stroke="#364960" stroke-width="2"/>
+</g>
+</g>
+<g><title>User.id → LanggananPush.userId</title>
+<path d="M640 830 L506 830 L506 1016 L466 1016" stroke="white" stroke-width="8" fill="none"/>
+<path d="M640 830 L506 830 L506 1016 L466 1016" stroke="#364960" stroke-width="2" fill="none"/>
+<g transform="translate(640 830) rotate(180)">
+<path d="M9 -10 V10" stroke="#364960" stroke-width="2" fill="none"/>
+<path d="M17 -10 V10" stroke="#364960" stroke-width="2" fill="none"/>
+</g>
+<g transform="translate(466 1016) rotate(0)">
+<path d="M0 -9 L17 0 L0 9" stroke="#364960" stroke-width="2" fill="none"/>
+<circle cx="25" cy="0" r="6" fill="white" stroke="#364960" stroke-width="2"/>
+</g>
+</g>
+<g><title>User.id → Laporan.pelaporId</title>
+<path d="M640 870 L536 870 L536 1240 L466 1240" stroke="white" stroke-width="8" fill="none"/>
+<path d="M640 870 L536 870 L536 1240 L466 1240" stroke="#364960" stroke-width="2" fill="none"/>
+<g transform="translate(640 870) rotate(180)">
+<path d="M9 -10 V10" stroke="#364960" stroke-width="2" fill="none"/>
+<path d="M17 -10 V10" stroke="#364960" stroke-width="2" fill="none"/>
+</g>
+<g transform="translate(466 1240) rotate(0)">
+<path d="M0 -9 L17 0 L0 9" stroke="#364960" stroke-width="2" fill="none"/>
+<circle cx="25" cy="0" r="6" fill="white" stroke="#364960" stroke-width="2"/>
+</g>
+</g>
+<g><title>User.id → LogAdmin.adminId</title>
+<path d="M640 910 L566 910 L566 1536 L466 1536" stroke="white" stroke-width="8" fill="none"/>
+<path d="M640 910 L566 910 L566 1536 L466 1536" stroke="#364960" stroke-width="2" fill="none"/>
+<g transform="translate(640 910) rotate(180)">
+<path d="M9 -10 V10" stroke="#364960" stroke-width="2" fill="none"/>
+<path d="M17 -10 V10" stroke="#364960" stroke-width="2" fill="none"/>
+</g>
+<g transform="translate(466 1536) rotate(0)">
+<path d="M0 -9 L17 0 L0 9" stroke="#364960" stroke-width="2" fill="none"/>
+<circle cx="25" cy="0" r="6" fill="white" stroke="#364960" stroke-width="2"/>
+</g>
+</g>
+<g><title>User.id → AddOn.artisId</title>
+<path d="M640 672 L602 672 L602 80 L640 80" stroke="white" stroke-width="8" fill="none"/>
+<path d="M640 672 L602 672 L602 80 L640 80" stroke="#364960" stroke-width="2" fill="none"/>
+<g transform="translate(640 672) rotate(180)">
+<path d="M9 -10 V10" stroke="#364960" stroke-width="2" fill="none"/>
+<path d="M17 -10 V10" stroke="#364960" stroke-width="2" fill="none"/>
+</g>
+<g transform="translate(640 80) rotate(180)">
+<path d="M0 -9 L17 0 L0 9" stroke="#364960" stroke-width="2" fill="none"/>
+<circle cx="25" cy="0" r="6" fill="white" stroke="#364960" stroke-width="2"/>
+</g>
+</g>
+<g><title>User.id → Paket.artisId</title>
+<path d="M810 650 L810 590" stroke="white" stroke-width="8" fill="none"/>
+<path d="M810 650 L810 590" stroke="#364960" stroke-width="2" fill="none"/>
+<g transform="translate(810 650) rotate(-90)">
+<path d="M9 -10 V10" stroke="#364960" stroke-width="2" fill="none"/>
+<path d="M17 -10 V10" stroke="#364960" stroke-width="2" fill="none"/>
+</g>
+<g transform="translate(810 590) rotate(90)">
+<path d="M0 -9 L17 0 L0 9" stroke="#364960" stroke-width="2" fill="none"/>
+<circle cx="25" cy="0" r="6" fill="white" stroke="#364960" stroke-width="2"/>
+</g>
+</g>
+<g><title>AddOn.id → OrderAddOn.addOnId</title>
+<path d="M1066 80 L1220 80" stroke="white" stroke-width="8" fill="none"/>
+<path d="M1066 80 L1220 80" stroke="#364960" stroke-width="2" fill="none"/>
+<g transform="translate(1066 80) rotate(0)">
+<path d="M9 -10 V10" stroke="#364960" stroke-width="2" fill="none"/>
+<path d="M17 -10 V10" stroke="#364960" stroke-width="2" fill="none"/>
+</g>
+<g transform="translate(1220 80) rotate(180)">
+<path d="M0 -9 L17 0 L0 9" stroke="#364960" stroke-width="2" fill="none"/>
+<circle cx="25" cy="0" r="6" fill="white" stroke="#364960" stroke-width="2"/>
+</g>
+</g>
+<g><title>Kategori.id → Paket.kategoriId</title>
+<path d="M1220 386 L1066 386" stroke="white" stroke-width="8" fill="none"/>
+<path d="M1220 386 L1066 386" stroke="#364960" stroke-width="2" fill="none"/>
+<g transform="translate(1220 386) rotate(180)">
+<path d="M9 -10 V10" stroke="#364960" stroke-width="2" fill="none"/>
+<circle cx="25" cy="0" r="6" fill="white" stroke="#364960" stroke-width="2"/>
+</g>
+<g transform="translate(1066 386) rotate(0)">
+<path d="M0 -9 L17 0 L0 9" stroke="#364960" stroke-width="2" fill="none"/>
+<circle cx="25" cy="0" r="6" fill="white" stroke="#364960" stroke-width="2"/>
+</g>
+</g>
+<g><title>Order.id → OrderAddOn.orderId</title>
+<path d="M1990 614 L1990 452 L1740 452 L1740 56 L1646 56" stroke="white" stroke-width="8" fill="none"/>
+<path d="M1990 614 L1990 452 L1740 452 L1740 56 L1646 56" stroke="#364960" stroke-width="2" fill="none"/>
+<g transform="translate(1990 614) rotate(-90)">
+<path d="M9 -10 V10" stroke="#364960" stroke-width="2" fill="none"/>
+<path d="M17 -10 V10" stroke="#364960" stroke-width="2" fill="none"/>
+</g>
+<g transform="translate(1646 56) rotate(0)">
+<path d="M0 -9 L17 0 L0 9" stroke="#364960" stroke-width="2" fill="none"/>
+<circle cx="25" cy="0" r="6" fill="white" stroke="#364960" stroke-width="2"/>
+</g>
+</g>
+<g><title>Paket.id → Order.paketId</title>
+<path d="M1066 218 L1700 218 L1700 504 L1890 504 L1890 614" stroke="white" stroke-width="8" fill="none"/>
+<path d="M1066 218 L1700 218 L1700 504 L1890 504 L1890 614" stroke="#364960" stroke-width="2" fill="none"/>
+<g transform="translate(1066 218) rotate(0)">
+<path d="M9 -10 V10" stroke="#364960" stroke-width="2" fill="none"/>
+<path d="M17 -10 V10" stroke="#364960" stroke-width="2" fill="none"/>
+</g>
+<g transform="translate(1890 614) rotate(-90)">
+<path d="M0 -9 L17 0 L0 9" stroke="#364960" stroke-width="2" fill="none"/>
+<circle cx="25" cy="0" r="6" fill="white" stroke="#364960" stroke-width="2"/>
+</g>
+</g>
+<g><title>Kategori.id → Order.kategoriId</title>
+<path d="M1440 423 L1440 557 L1838 557 L1838 614" stroke="white" stroke-width="8" fill="none"/>
+<path d="M1440 423 L1440 557 L1838 557 L1838 614" stroke="#364960" stroke-width="2" fill="none"/>
+<g transform="translate(1440 423) rotate(90)">
+<path d="M9 -10 V10" stroke="#364960" stroke-width="2" fill="none"/>
+<path d="M17 -10 V10" stroke="#364960" stroke-width="2" fill="none"/>
+</g>
+<g transform="translate(1838 614) rotate(-90)">
+<path d="M0 -9 L17 0 L0 9" stroke="#364960" stroke-width="2" fill="none"/>
+<circle cx="25" cy="0" r="6" fill="white" stroke="#364960" stroke-width="2"/>
+</g>
+</g>
+<g><title>Order.id → ProgressUpdate.orderId</title>
+<path d="M2130 614 L2130 284" stroke="white" stroke-width="8" fill="none"/>
+<path d="M2130 614 L2130 284" stroke="#364960" stroke-width="2" fill="none"/>
+<g transform="translate(2130 614) rotate(-90)">
+<path d="M9 -10 V10" stroke="#364960" stroke-width="2" fill="none"/>
+<path d="M17 -10 V10" stroke="#364960" stroke-width="2" fill="none"/>
+</g>
+<g transform="translate(2130 284) rotate(90)">
+<path d="M0 -9 L17 0 L0 9" stroke="#364960" stroke-width="2" fill="none"/>
+<circle cx="25" cy="0" r="6" fill="white" stroke="#364960" stroke-width="2"/>
+</g>
+</g>
+<g><title>User.id → Order.buyerId</title>
+<path d="M1066 718 L1800 718" stroke="white" stroke-width="8" fill="none"/>
+<path d="M1066 718 L1800 718" stroke="#364960" stroke-width="2" fill="none"/>
+<g transform="translate(1066 718) rotate(0)">
+<path d="M9 -10 V10" stroke="#364960" stroke-width="2" fill="none"/>
+<path d="M17 -10 V10" stroke="#364960" stroke-width="2" fill="none"/>
+</g>
+<g transform="translate(1800 718) rotate(180)">
+<path d="M0 -9 L17 0 L0 9" stroke="#364960" stroke-width="2" fill="none"/>
+<circle cx="25" cy="0" r="6" fill="white" stroke="#364960" stroke-width="2"/>
+</g>
+</g>
+<text x="1433" y="713" font-size="14" fill="#00665f" font-weight="700" text-anchor="middle">buyerId</text>
+<g><title>User.id → Order.artisId</title>
+<path d="M1066 742 L1800 742" stroke="white" stroke-width="8" fill="none"/>
+<path d="M1066 742 L1800 742" stroke="#364960" stroke-width="2" fill="none"/>
+<g transform="translate(1066 742) rotate(0)">
+<path d="M9 -10 V10" stroke="#364960" stroke-width="2" fill="none"/>
+<path d="M17 -10 V10" stroke="#364960" stroke-width="2" fill="none"/>
+</g>
+<g transform="translate(1800 742) rotate(180)">
+<path d="M0 -9 L17 0 L0 9" stroke="#364960" stroke-width="2" fill="none"/>
+<circle cx="25" cy="0" r="6" fill="white" stroke="#364960" stroke-width="2"/>
+</g>
+</g>
+<text x="1433" y="737" font-size="14" fill="#00665f" font-weight="700" text-anchor="middle">artisId</text>
+<g><title>User.id → Pesan.pengirimId</title>
+<path d="M1066 783 L1180 783 L1180 894 L1220 894" stroke="white" stroke-width="8" fill="none"/>
+<path d="M1066 783 L1180 783 L1180 894 L1220 894" stroke="#364960" stroke-width="2" fill="none"/>
+<g transform="translate(1066 783) rotate(0)">
+<path d="M9 -10 V10" stroke="#364960" stroke-width="2" fill="none"/>
+<path d="M17 -10 V10" stroke="#364960" stroke-width="2" fill="none"/>
+</g>
+<g transform="translate(1220 894) rotate(180)">
+<path d="M0 -9 L17 0 L0 9" stroke="#364960" stroke-width="2" fill="none"/>
+<circle cx="25" cy="0" r="6" fill="white" stroke="#364960" stroke-width="2"/>
+</g>
+</g>
+<g><title>Order.id → Pesan.orderId</title>
+<path d="M1800 825 L1686 825 L1686 870 L1646 870" stroke="white" stroke-width="8" fill="none"/>
+<path d="M1800 825 L1686 825 L1686 870 L1646 870" stroke="#364960" stroke-width="2" fill="none"/>
+<g transform="translate(1800 825) rotate(180)">
+<path d="M9 -10 V10" stroke="#364960" stroke-width="2" fill="none"/>
+<path d="M17 -10 V10" stroke="#364960" stroke-width="2" fill="none"/>
+</g>
+<g transform="translate(1646 870) rotate(0)">
+<path d="M0 -9 L17 0 L0 9" stroke="#364960" stroke-width="2" fill="none"/>
+<circle cx="25" cy="0" r="6" fill="white" stroke="#364960" stroke-width="2"/>
+</g>
+</g>
+<g><title>User.id → Ulasan.artisId</title>
+<path d="M1066 831 L1156 831 L1156 1070 L1220 1070" stroke="white" stroke-width="8" fill="none"/>
+<path d="M1066 831 L1156 831 L1156 1070 L1220 1070" stroke="#364960" stroke-width="2" fill="none"/>
+<g transform="translate(1066 831) rotate(0)">
+<path d="M9 -10 V10" stroke="#364960" stroke-width="2" fill="none"/>
+<path d="M17 -10 V10" stroke="#364960" stroke-width="2" fill="none"/>
+</g>
+<g transform="translate(1220 1070) rotate(180)">
+<path d="M0 -9 L17 0 L0 9" stroke="#364960" stroke-width="2" fill="none"/>
+<circle cx="25" cy="0" r="6" fill="white" stroke="#364960" stroke-width="2"/>
+</g>
+</g>
+<g><title>Order.id → Ulasan.orderId</title>
+<path d="M1800 921 L1710 921 L1710 1046 L1646 1046" stroke="white" stroke-width="8" fill="none"/>
+<path d="M1800 921 L1710 921 L1710 1046 L1646 1046" stroke="#364960" stroke-width="2" fill="none"/>
+<g transform="translate(1800 921) rotate(180)">
+<path d="M9 -10 V10" stroke="#364960" stroke-width="2" fill="none"/>
+<path d="M17 -10 V10" stroke="#364960" stroke-width="2" fill="none"/>
+</g>
+<g transform="translate(1646 1046) rotate(0)">
+<path d="M9 -10 V10" stroke="#364960" stroke-width="2" fill="none"/>
+<circle cx="25" cy="0" r="6" fill="white" stroke="#364960" stroke-width="2"/>
+</g>
+</g>
+<g><title>User.id → LogAktivitas.userId</title>
+<path d="M1066 879 L1132 879 L1132 1319 L1220 1319" stroke="white" stroke-width="8" fill="none"/>
+<path d="M1066 879 L1132 879 L1132 1319 L1220 1319" stroke="#364960" stroke-width="2" fill="none"/>
+<g transform="translate(1066 879) rotate(0)">
+<path d="M9 -10 V10" stroke="#364960" stroke-width="2" fill="none"/>
+<path d="M17 -10 V10" stroke="#364960" stroke-width="2" fill="none"/>
+</g>
+<g transform="translate(1220 1319) rotate(180)">
+<path d="M0 -9 L17 0 L0 9" stroke="#364960" stroke-width="2" fill="none"/>
+<circle cx="25" cy="0" r="6" fill="white" stroke="#364960" stroke-width="2"/>
+</g>
+</g>
+<g><title>Order.id → LogAktivitas.orderId</title>
+<path d="M1800 1017 L1734 1017 L1734 1295 L1646 1295" stroke="white" stroke-width="8" fill="none"/>
+<path d="M1800 1017 L1734 1017 L1734 1295 L1646 1295" stroke="#364960" stroke-width="2" fill="none"/>
+<g transform="translate(1800 1017) rotate(180)">
+<path d="M9 -10 V10" stroke="#364960" stroke-width="2" fill="none"/>
+<path d="M17 -10 V10" stroke="#364960" stroke-width="2" fill="none"/>
+</g>
+<g transform="translate(1646 1295) rotate(0)">
+<path d="M0 -9 L17 0 L0 9" stroke="#364960" stroke-width="2" fill="none"/>
+<circle cx="25" cy="0" r="6" fill="white" stroke="#364960" stroke-width="2"/>
+</g>
+</g>
+<g><title>User.id → Pengembalian.adminId</title>
+<path d="M1066 927 L1108 927 L1108 1628 L1220 1628" stroke="white" stroke-width="8" fill="none"/>
+<path d="M1066 927 L1108 927 L1108 1628 L1220 1628" stroke="#364960" stroke-width="2" fill="none"/>
+<g transform="translate(1066 927) rotate(0)">
+<path d="M9 -10 V10" stroke="#364960" stroke-width="2" fill="none"/>
+<path d="M17 -10 V10" stroke="#364960" stroke-width="2" fill="none"/>
+</g>
+<g transform="translate(1220 1628) rotate(180)">
+<path d="M0 -9 L17 0 L0 9" stroke="#364960" stroke-width="2" fill="none"/>
+<circle cx="25" cy="0" r="6" fill="white" stroke="#364960" stroke-width="2"/>
+</g>
+</g>
+<g><title>Order.id → Pengembalian.orderId</title>
+<path d="M1800 1113 L1758 1113 L1758 1532 L1646 1532" stroke="white" stroke-width="8" fill="none"/>
+<path d="M1800 1113 L1758 1113 L1758 1532 L1646 1532" stroke="#364960" stroke-width="2" fill="none"/>
+<g transform="translate(1800 1113) rotate(180)">
+<path d="M9 -10 V10" stroke="#364960" stroke-width="2" fill="none"/>
+<path d="M17 -10 V10" stroke="#364960" stroke-width="2" fill="none"/>
+</g>
+<g transform="translate(1646 1532) rotate(0)">
+<path d="M0 -9 L17 0 L0 9" stroke="#364960" stroke-width="2" fill="none"/>
+<circle cx="25" cy="0" r="6" fill="white" stroke="#364960" stroke-width="2"/>
+</g>
+</g>
+<g><title>Order.id → Pembayaran.orderId</title>
+<path d="M2013 1210 L2013 1332" stroke="white" stroke-width="8" fill="none"/>
+<path d="M2013 1210 L2013 1332" stroke="#364960" stroke-width="2" fill="none"/>
+<g transform="translate(2013 1210) rotate(90)">
+<path d="M9 -10 V10" stroke="#364960" stroke-width="2" fill="none"/>
+<path d="M17 -10 V10" stroke="#364960" stroke-width="2" fill="none"/>
+</g>
+<g transform="translate(2013 1332) rotate(-90)">
+<path d="M0 -9 L17 0 L0 9" stroke="#364960" stroke-width="2" fill="none"/>
+<circle cx="25" cy="0" r="6" fill="white" stroke="#364960" stroke-width="2"/>
+</g>
+</g>
+<g id="ProfilArtis">
+<rect x="40" y="0" width="426" height="284" rx="13" fill="white" stroke="none" stroke-width="2"/>
+<rect x="40" y="0" width="426" height="43" rx="12" fill="#152940" stroke="none" stroke-width="2"/>
+<rect x="40" y="22" width="426" height="21" rx="0" fill="#152940" stroke="none" stroke-width="2"/>
+<text x="253" y="29" font-size="21" fill="white" font-weight="700" text-anchor="middle">ProfilArtis</text>
+<text x="72" y="61" font-size="14" fill="#00665f" font-weight="700" text-anchor="middle">PK FK</text>
+<text x="116" y="62" font-size="17" fill="#152940" font-weight="700" text-anchor="start">artisId</text>
+<text x="453" y="61" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Int</text>
+<rect x="41" y="68" width="424" height="24" rx="0" fill="#f1f5f9" stroke="none" stroke-width="2"/>
+<text x="116" y="86" font-size="17" fill="#152940" font-weight="400" text-anchor="start">bio</text>
+<text x="453" y="85" font-size="15" fill="#405670" font-weight="400" text-anchor="end">String</text>
+<text x="116" y="110" font-size="17" fill="#152940" font-weight="400" text-anchor="start">ketentuan</text>
+<text x="453" y="109" font-size="15" fill="#405670" font-weight="400" text-anchor="end">String</text>
+<rect x="41" y="116" width="424" height="24" rx="0" fill="#f1f5f9" stroke="none" stroke-width="2"/>
+<text x="116" y="134" font-size="17" fill="#152940" font-weight="400" text-anchor="start">avatar</text>
+<text x="453" y="133" font-size="15" fill="#405670" font-weight="400" text-anchor="end">String?</text>
+<text x="116" y="158" font-size="17" fill="#152940" font-weight="400" text-anchor="start">banner</text>
+<text x="453" y="157" font-size="15" fill="#405670" font-weight="400" text-anchor="end">String?</text>
+<rect x="41" y="164" width="424" height="24" rx="0" fill="#f1f5f9" stroke="none" stroke-width="2"/>
+<text x="116" y="182" font-size="17" fill="#152940" font-weight="400" text-anchor="start">warna</text>
+<text x="453" y="181" font-size="15" fill="#405670" font-weight="400" text-anchor="end">String</text>
+<text x="116" y="206" font-size="17" fill="#152940" font-weight="400" text-anchor="start">galeri</text>
+<text x="453" y="205" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Json</text>
+<rect x="41" y="212" width="424" height="24" rx="0" fill="#f1f5f9" stroke="none" stroke-width="2"/>
+<text x="116" y="230" font-size="17" fill="#152940" font-weight="400" text-anchor="start">html</text>
+<text x="453" y="229" font-size="15" fill="#405670" font-weight="400" text-anchor="end">String</text>
+<text x="116" y="254" font-size="17" fill="#152940" font-weight="400" text-anchor="start">css</text>
+<text x="453" y="253" font-size="15" fill="#405670" font-weight="400" text-anchor="end">String</text>
+<text x="116" y="278" font-size="17" fill="#152940" font-weight="400" text-anchor="start">js</text>
+<text x="453" y="277" font-size="15" fill="#405670" font-weight="400" text-anchor="end">String</text>
+<path d="M104 43 V284" stroke="#b8c6d5" stroke-width="1" fill="none"/>
+<rect x="40" y="0" width="426" height="284" rx="13" fill="none" stroke="#152940" stroke-width="2"/>
+</g>
+<g id="MetodeBayar">
+<rect x="40" y="344" width="426" height="212" rx="13" fill="white" stroke="none" stroke-width="2"/>
+<rect x="40" y="344" width="426" height="43" rx="12" fill="#152940" stroke="none" stroke-width="2"/>
+<rect x="40" y="366" width="426" height="21" rx="0" fill="#152940" stroke="none" stroke-width="2"/>
+<text x="253" y="373" font-size="21" fill="white" font-weight="700" text-anchor="middle">MetodeBayar</text>
+<text x="72" y="405" font-size="14" fill="#00665f" font-weight="700" text-anchor="middle">PK</text>
+<text x="116" y="406" font-size="17" fill="#152940" font-weight="700" text-anchor="start">id</text>
+<text x="453" y="405" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Int</text>
+<rect x="41" y="412" width="424" height="24" rx="0" fill="#f1f5f9" stroke="none" stroke-width="2"/>
+<text x="72" y="429" font-size="14" fill="#00665f" font-weight="700" text-anchor="middle">FK</text>
+<text x="116" y="430" font-size="17" fill="#152940" font-weight="700" text-anchor="start">artisId</text>
+<text x="453" y="429" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Int</text>
+<text x="116" y="454" font-size="17" fill="#152940" font-weight="400" text-anchor="start">jenis</text>
+<text x="453" y="453" font-size="15" fill="#405670" font-weight="400" text-anchor="end">JenisMetode</text>
+<rect x="41" y="460" width="424" height="24" rx="0" fill="#f1f5f9" stroke="none" stroke-width="2"/>
+<text x="116" y="478" font-size="17" fill="#152940" font-weight="400" text-anchor="start">penyedia</text>
+<text x="453" y="477" font-size="15" fill="#405670" font-weight="400" text-anchor="end">String</text>
+<text x="116" y="502" font-size="17" fill="#152940" font-weight="400" text-anchor="start">nomor</text>
+<text x="453" y="501" font-size="15" fill="#405670" font-weight="400" text-anchor="end">String?</text>
+<rect x="41" y="508" width="424" height="24" rx="0" fill="#f1f5f9" stroke="none" stroke-width="2"/>
+<text x="116" y="526" font-size="17" fill="#152940" font-weight="400" text-anchor="start">atasNama</text>
+<text x="453" y="525" font-size="15" fill="#405670" font-weight="400" text-anchor="end">String</text>
+<text x="116" y="550" font-size="17" fill="#152940" font-weight="400" text-anchor="start">qrisPath</text>
+<text x="453" y="549" font-size="15" fill="#405670" font-weight="400" text-anchor="end">String?</text>
+<path d="M104 387 V556" stroke="#b8c6d5" stroke-width="1" fill="none"/>
+<rect x="40" y="344" width="426" height="212" rx="13" fill="none" stroke="#152940" stroke-width="2"/>
+</g>
+<g id="Notifikasi">
+<rect x="40" y="616" width="426" height="260" rx="13" fill="white" stroke="none" stroke-width="2"/>
+<rect x="40" y="616" width="426" height="43" rx="12" fill="#152940" stroke="none" stroke-width="2"/>
+<rect x="40" y="638" width="426" height="21" rx="0" fill="#152940" stroke="none" stroke-width="2"/>
+<text x="253" y="645" font-size="21" fill="white" font-weight="700" text-anchor="middle">Notifikasi</text>
+<text x="72" y="677" font-size="14" fill="#00665f" font-weight="700" text-anchor="middle">PK</text>
+<text x="116" y="678" font-size="17" fill="#152940" font-weight="700" text-anchor="start">id</text>
+<text x="453" y="677" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Int</text>
+<rect x="41" y="684" width="424" height="24" rx="0" fill="#f1f5f9" stroke="none" stroke-width="2"/>
+<text x="72" y="701" font-size="14" fill="#00665f" font-weight="700" text-anchor="middle">FK</text>
+<text x="116" y="702" font-size="17" fill="#152940" font-weight="700" text-anchor="start">userId</text>
+<text x="453" y="701" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Int</text>
+<text x="116" y="726" font-size="17" fill="#152940" font-weight="400" text-anchor="start">judul</text>
+<text x="453" y="725" font-size="15" fill="#405670" font-weight="400" text-anchor="end">String</text>
+<rect x="41" y="732" width="424" height="24" rx="0" fill="#f1f5f9" stroke="none" stroke-width="2"/>
+<text x="116" y="750" font-size="17" fill="#152940" font-weight="400" text-anchor="start">isi</text>
+<text x="453" y="749" font-size="15" fill="#405670" font-weight="400" text-anchor="end">String</text>
+<text x="116" y="774" font-size="17" fill="#152940" font-weight="400" text-anchor="start">tautan</text>
+<text x="453" y="773" font-size="15" fill="#405670" font-weight="400" text-anchor="end">String</text>
+<rect x="41" y="780" width="424" height="24" rx="0" fill="#f1f5f9" stroke="none" stroke-width="2"/>
+<text x="72" y="797" font-size="14" fill="#00665f" font-weight="700" text-anchor="middle">UK</text>
+<text x="116" y="798" font-size="17" fill="#152940" font-weight="700" text-anchor="start">kunci</text>
+<text x="453" y="797" font-size="15" fill="#405670" font-weight="400" text-anchor="end">String?</text>
+<text x="116" y="822" font-size="17" fill="#152940" font-weight="400" text-anchor="start">dibacaPada</text>
+<text x="453" y="821" font-size="15" fill="#405670" font-weight="400" text-anchor="end">DateTime?</text>
+<rect x="41" y="828" width="424" height="24" rx="0" fill="#f1f5f9" stroke="none" stroke-width="2"/>
+<text x="116" y="846" font-size="17" fill="#152940" font-weight="400" text-anchor="start">dikirimPada</text>
+<text x="453" y="845" font-size="15" fill="#405670" font-weight="400" text-anchor="end">DateTime?</text>
+<text x="116" y="870" font-size="17" fill="#152940" font-weight="400" text-anchor="start">createdAt</text>
+<text x="453" y="869" font-size="15" fill="#405670" font-weight="400" text-anchor="end">DateTime</text>
+<path d="M104 659 V876" stroke="#b8c6d5" stroke-width="1" fill="none"/>
+<rect x="40" y="616" width="426" height="260" rx="13" fill="none" stroke="#152940" stroke-width="2"/>
+</g>
+<g id="LanggananPush">
+<rect x="40" y="936" width="426" height="164" rx="13" fill="white" stroke="none" stroke-width="2"/>
+<rect x="40" y="936" width="426" height="43" rx="12" fill="#152940" stroke="none" stroke-width="2"/>
+<rect x="40" y="958" width="426" height="21" rx="0" fill="#152940" stroke="none" stroke-width="2"/>
+<text x="253" y="965" font-size="21" fill="white" font-weight="700" text-anchor="middle">LanggananPush</text>
+<text x="72" y="997" font-size="14" fill="#00665f" font-weight="700" text-anchor="middle">PK</text>
+<text x="116" y="998" font-size="17" fill="#152940" font-weight="700" text-anchor="start">id</text>
+<text x="453" y="997" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Int</text>
+<rect x="41" y="1004" width="424" height="24" rx="0" fill="#f1f5f9" stroke="none" stroke-width="2"/>
+<text x="72" y="1021" font-size="14" fill="#00665f" font-weight="700" text-anchor="middle">FK</text>
+<text x="116" y="1022" font-size="17" fill="#152940" font-weight="700" text-anchor="start">userId</text>
+<text x="453" y="1021" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Int</text>
+<text x="72" y="1045" font-size="14" fill="#00665f" font-weight="700" text-anchor="middle">UK</text>
+<text x="116" y="1046" font-size="17" fill="#152940" font-weight="700" text-anchor="start">endpoint</text>
+<text x="453" y="1045" font-size="15" fill="#405670" font-weight="400" text-anchor="end">String</text>
+<rect x="41" y="1052" width="424" height="24" rx="0" fill="#f1f5f9" stroke="none" stroke-width="2"/>
+<text x="116" y="1070" font-size="17" fill="#152940" font-weight="400" text-anchor="start">p256dh</text>
+<text x="453" y="1069" font-size="15" fill="#405670" font-weight="400" text-anchor="end">String</text>
+<text x="116" y="1094" font-size="17" fill="#152940" font-weight="400" text-anchor="start">auth</text>
+<text x="453" y="1093" font-size="15" fill="#405670" font-weight="400" text-anchor="end">String</text>
+<path d="M104 979 V1100" stroke="#b8c6d5" stroke-width="1" fill="none"/>
+<rect x="40" y="936" width="426" height="164" rx="13" fill="none" stroke="#152940" stroke-width="2"/>
+</g>
+<g id="Laporan">
+<rect x="40" y="1160" width="426" height="236" rx="13" fill="white" stroke="none" stroke-width="2"/>
+<rect x="40" y="1160" width="426" height="43" rx="12" fill="#152940" stroke="none" stroke-width="2"/>
+<rect x="40" y="1182" width="426" height="21" rx="0" fill="#152940" stroke="none" stroke-width="2"/>
+<text x="253" y="1189" font-size="21" fill="white" font-weight="700" text-anchor="middle">Laporan</text>
+<text x="72" y="1221" font-size="14" fill="#00665f" font-weight="700" text-anchor="middle">PK</text>
+<text x="116" y="1222" font-size="17" fill="#152940" font-weight="700" text-anchor="start">id</text>
+<text x="453" y="1221" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Int</text>
+<rect x="41" y="1228" width="424" height="24" rx="0" fill="#f1f5f9" stroke="none" stroke-width="2"/>
+<text x="72" y="1245" font-size="14" fill="#00665f" font-weight="700" text-anchor="middle">FK</text>
+<text x="116" y="1246" font-size="17" fill="#152940" font-weight="700" text-anchor="start">pelaporId</text>
+<text x="453" y="1245" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Int</text>
+<text x="116" y="1270" font-size="17" fill="#152940" font-weight="400" text-anchor="start">jenis</text>
+<text x="453" y="1269" font-size="15" fill="#405670" font-weight="400" text-anchor="end">JenisLaporan</text>
+<rect x="41" y="1276" width="424" height="24" rx="0" fill="#f1f5f9" stroke="none" stroke-width="2"/>
+<text x="116" y="1294" font-size="17" fill="#152940" font-weight="400" text-anchor="start">targetId</text>
+<text x="453" y="1293" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Int</text>
+<text x="116" y="1318" font-size="17" fill="#152940" font-weight="400" text-anchor="start">alasan</text>
+<text x="453" y="1317" font-size="15" fill="#405670" font-weight="400" text-anchor="end">String</text>
+<rect x="41" y="1324" width="424" height="24" rx="0" fill="#f1f5f9" stroke="none" stroke-width="2"/>
+<text x="116" y="1342" font-size="17" fill="#152940" font-weight="400" text-anchor="start">jawaban</text>
+<text x="453" y="1341" font-size="15" fill="#405670" font-weight="400" text-anchor="end">String?</text>
+<text x="116" y="1366" font-size="17" fill="#152940" font-weight="400" text-anchor="start">selesaiPada</text>
+<text x="453" y="1365" font-size="15" fill="#405670" font-weight="400" text-anchor="end">DateTime?</text>
+<text x="116" y="1390" font-size="17" fill="#152940" font-weight="400" text-anchor="start">createdAt</text>
+<text x="453" y="1389" font-size="15" fill="#405670" font-weight="400" text-anchor="end">DateTime</text>
+<path d="M104 1203 V1396" stroke="#b8c6d5" stroke-width="1" fill="none"/>
+<rect x="40" y="1160" width="426" height="236" rx="13" fill="none" stroke="#152940" stroke-width="2"/>
+</g>
+<g id="LogAdmin">
+<rect x="40" y="1456" width="426" height="188" rx="13" fill="white" stroke="none" stroke-width="2"/>
+<rect x="40" y="1456" width="426" height="43" rx="12" fill="#152940" stroke="none" stroke-width="2"/>
+<rect x="40" y="1478" width="426" height="21" rx="0" fill="#152940" stroke="none" stroke-width="2"/>
+<text x="253" y="1485" font-size="21" fill="white" font-weight="700" text-anchor="middle">LogAdmin</text>
+<text x="72" y="1517" font-size="14" fill="#00665f" font-weight="700" text-anchor="middle">PK</text>
+<text x="116" y="1518" font-size="17" fill="#152940" font-weight="700" text-anchor="start">id</text>
+<text x="453" y="1517" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Int</text>
+<rect x="41" y="1524" width="424" height="24" rx="0" fill="#f1f5f9" stroke="none" stroke-width="2"/>
+<text x="72" y="1541" font-size="14" fill="#00665f" font-weight="700" text-anchor="middle">FK</text>
+<text x="116" y="1542" font-size="17" fill="#152940" font-weight="700" text-anchor="start">adminId</text>
+<text x="453" y="1541" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Int</text>
+<text x="116" y="1566" font-size="17" fill="#152940" font-weight="400" text-anchor="start">aksi</text>
+<text x="453" y="1565" font-size="15" fill="#405670" font-weight="400" text-anchor="end">String</text>
+<rect x="41" y="1572" width="424" height="24" rx="0" fill="#f1f5f9" stroke="none" stroke-width="2"/>
+<text x="116" y="1590" font-size="17" fill="#152940" font-weight="400" text-anchor="start">sasaran</text>
+<text x="453" y="1589" font-size="15" fill="#405670" font-weight="400" text-anchor="end">String</text>
+<text x="116" y="1614" font-size="17" fill="#152940" font-weight="400" text-anchor="start">alasan</text>
+<text x="453" y="1613" font-size="15" fill="#405670" font-weight="400" text-anchor="end">String</text>
+<text x="116" y="1638" font-size="17" fill="#152940" font-weight="400" text-anchor="start">waktu</text>
+<text x="453" y="1637" font-size="15" fill="#405670" font-weight="400" text-anchor="end">DateTime</text>
+<path d="M104 1499 V1644" stroke="#b8c6d5" stroke-width="1" fill="none"/>
+<rect x="40" y="1456" width="426" height="188" rx="13" fill="none" stroke="#152940" stroke-width="2"/>
+</g>
+<g id="AddOn">
+<rect x="640" y="0" width="426" height="140" rx="13" fill="white" stroke="none" stroke-width="2"/>
+<rect x="640" y="0" width="426" height="43" rx="12" fill="#152940" stroke="none" stroke-width="2"/>
+<rect x="640" y="22" width="426" height="21" rx="0" fill="#152940" stroke="none" stroke-width="2"/>
+<text x="853" y="29" font-size="21" fill="white" font-weight="700" text-anchor="middle">AddOn</text>
+<text x="672" y="61" font-size="14" fill="#00665f" font-weight="700" text-anchor="middle">PK</text>
+<text x="716" y="62" font-size="17" fill="#152940" font-weight="700" text-anchor="start">id</text>
+<text x="1053" y="61" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Int</text>
+<rect x="641" y="68" width="424" height="24" rx="0" fill="#f1f5f9" stroke="none" stroke-width="2"/>
+<text x="672" y="85" font-size="14" fill="#00665f" font-weight="700" text-anchor="middle">FK</text>
+<text x="716" y="86" font-size="17" fill="#152940" font-weight="700" text-anchor="start">artisId</text>
+<text x="1053" y="85" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Int</text>
+<text x="716" y="110" font-size="17" fill="#152940" font-weight="400" text-anchor="start">nama</text>
+<text x="1053" y="109" font-size="15" fill="#405670" font-weight="400" text-anchor="end">String</text>
+<text x="716" y="134" font-size="17" fill="#152940" font-weight="400" text-anchor="start">harga</text>
+<text x="1053" y="133" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Decimal(12,2)</text>
+<path d="M704 43 V140" stroke="#b8c6d5" stroke-width="1" fill="none"/>
+<rect x="640" y="0" width="426" height="140" rx="13" fill="none" stroke="#152940" stroke-width="2"/>
+</g>
+<g id="Paket">
+<rect x="640" y="162" width="426" height="428" rx="13" fill="white" stroke="none" stroke-width="2"/>
+<rect x="640" y="162" width="426" height="43" rx="12" fill="#152940" stroke="none" stroke-width="2"/>
+<rect x="640" y="184" width="426" height="21" rx="0" fill="#152940" stroke="none" stroke-width="2"/>
+<text x="853" y="191" font-size="21" fill="white" font-weight="700" text-anchor="middle">Paket</text>
+<text x="672" y="223" font-size="14" fill="#00665f" font-weight="700" text-anchor="middle">PK</text>
+<text x="716" y="224" font-size="17" fill="#152940" font-weight="700" text-anchor="start">id</text>
+<text x="1053" y="223" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Int</text>
+<rect x="641" y="230" width="424" height="24" rx="0" fill="#f1f5f9" stroke="none" stroke-width="2"/>
+<text x="672" y="247" font-size="14" fill="#00665f" font-weight="700" text-anchor="middle">FK</text>
+<text x="716" y="248" font-size="17" fill="#152940" font-weight="700" text-anchor="start">artisId</text>
+<text x="1053" y="247" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Int</text>
+<text x="716" y="272" font-size="17" fill="#152940" font-weight="400" text-anchor="start">nama</text>
+<text x="1053" y="271" font-size="15" fill="#405670" font-weight="400" text-anchor="end">String</text>
+<rect x="641" y="278" width="424" height="24" rx="0" fill="#f1f5f9" stroke="none" stroke-width="2"/>
+<text x="716" y="296" font-size="17" fill="#152940" font-weight="400" text-anchor="start">harga</text>
+<text x="1053" y="295" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Decimal(12,2)</text>
+<text x="716" y="320" font-size="17" fill="#152940" font-weight="400" text-anchor="start">kuotaRevisiPerTahap</text>
+<text x="1053" y="319" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Int</text>
+<rect x="641" y="326" width="424" height="24" rx="0" fill="#f1f5f9" stroke="none" stroke-width="2"/>
+<text x="716" y="344" font-size="17" fill="#152940" font-weight="400" text-anchor="start">targetHariPerTahap</text>
+<text x="1053" y="343" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Int</text>
+<text x="716" y="368" font-size="17" fill="#152940" font-weight="400" text-anchor="start">persenDP</text>
+<text x="1053" y="367" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Int</text>
+<rect x="641" y="374" width="424" height="24" rx="0" fill="#f1f5f9" stroke="none" stroke-width="2"/>
+<text x="672" y="391" font-size="14" fill="#00665f" font-weight="700" text-anchor="middle">FK</text>
+<text x="716" y="392" font-size="17" fill="#152940" font-weight="700" text-anchor="start">kategoriId</text>
+<text x="1053" y="391" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Int?</text>
+<text x="716" y="416" font-size="17" fill="#152940" font-weight="400" text-anchor="start">deskripsi</text>
+<text x="1053" y="415" font-size="15" fill="#405670" font-weight="400" text-anchor="end">String</text>
+<rect x="641" y="422" width="424" height="24" rx="0" fill="#f1f5f9" stroke="none" stroke-width="2"/>
+<text x="716" y="440" font-size="17" fill="#152940" font-weight="400" text-anchor="start">termasuk</text>
+<text x="1053" y="439" font-size="15" fill="#405670" font-weight="400" text-anchor="end">String</text>
+<text x="716" y="464" font-size="17" fill="#152940" font-weight="400" text-anchor="start">hakPakai</text>
+<text x="1053" y="463" font-size="15" fill="#405670" font-weight="400" text-anchor="end">String</text>
+<rect x="641" y="470" width="424" height="24" rx="0" fill="#f1f5f9" stroke="none" stroke-width="2"/>
+<text x="716" y="488" font-size="17" fill="#152940" font-weight="400" text-anchor="start">gambar</text>
+<text x="1053" y="487" font-size="15" fill="#405670" font-weight="400" text-anchor="end">String[]</text>
+<text x="716" y="512" font-size="17" fill="#152940" font-weight="400" text-anchor="start">pertanyaan</text>
+<text x="1053" y="511" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Json</text>
+<rect x="641" y="518" width="424" height="24" rx="0" fill="#f1f5f9" stroke="none" stroke-width="2"/>
+<text x="716" y="536" font-size="17" fill="#152940" font-weight="400" text-anchor="start">terbit</text>
+<text x="1053" y="535" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Boolean</text>
+<text x="716" y="560" font-size="17" fill="#152940" font-weight="400" text-anchor="start">ditahan</text>
+<text x="1053" y="559" font-size="15" fill="#405670" font-weight="400" text-anchor="end">String?</text>
+<text x="716" y="584" font-size="17" fill="#152940" font-weight="400" text-anchor="start">createdAt</text>
+<text x="1053" y="583" font-size="15" fill="#405670" font-weight="400" text-anchor="end">DateTime</text>
+<path d="M704 205 V590" stroke="#b8c6d5" stroke-width="1" fill="none"/>
+<rect x="640" y="162" width="426" height="428" rx="13" fill="none" stroke="#152940" stroke-width="2"/>
+</g>
+<g id="User">
+<rect x="640" y="650" width="426" height="308" rx="13" fill="white" stroke="none" stroke-width="2"/>
+<rect x="640" y="650" width="426" height="43" rx="12" fill="#00665f" stroke="none" stroke-width="2"/>
+<rect x="640" y="672" width="426" height="21" rx="0" fill="#00665f" stroke="none" stroke-width="2"/>
+<text x="853" y="679" font-size="21" fill="white" font-weight="700" text-anchor="middle">User</text>
+<text x="672" y="711" font-size="14" fill="#00665f" font-weight="700" text-anchor="middle">PK</text>
+<text x="716" y="712" font-size="17" fill="#152940" font-weight="700" text-anchor="start">id</text>
+<text x="1053" y="711" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Int</text>
+<rect x="641" y="718" width="424" height="24" rx="0" fill="#f1f5f9" stroke="none" stroke-width="2"/>
+<text x="716" y="736" font-size="17" fill="#152940" font-weight="400" text-anchor="start">nama</text>
+<text x="1053" y="735" font-size="15" fill="#405670" font-weight="400" text-anchor="end">String</text>
+<text x="672" y="759" font-size="14" fill="#00665f" font-weight="700" text-anchor="middle">UK</text>
+<text x="716" y="760" font-size="17" fill="#152940" font-weight="700" text-anchor="start">email</text>
+<text x="1053" y="759" font-size="15" fill="#405670" font-weight="400" text-anchor="end">String</text>
+<rect x="641" y="766" width="424" height="24" rx="0" fill="#f1f5f9" stroke="none" stroke-width="2"/>
+<text x="716" y="784" font-size="17" fill="#152940" font-weight="400" text-anchor="start">password</text>
+<text x="1053" y="783" font-size="15" fill="#405670" font-weight="400" text-anchor="end">String?</text>
+<text x="672" y="807" font-size="14" fill="#00665f" font-weight="700" text-anchor="middle">UK</text>
+<text x="716" y="808" font-size="17" fill="#152940" font-weight="700" text-anchor="start">firebaseUid</text>
+<text x="1053" y="807" font-size="15" fill="#405670" font-weight="400" text-anchor="end">String?</text>
+<rect x="641" y="814" width="424" height="24" rx="0" fill="#f1f5f9" stroke="none" stroke-width="2"/>
+<text x="716" y="832" font-size="17" fill="#152940" font-weight="400" text-anchor="start">role</text>
+<text x="1053" y="831" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Role</text>
+<text x="716" y="856" font-size="17" fill="#152940" font-weight="400" text-anchor="start">slotMaks</text>
+<text x="1053" y="855" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Int</text>
+<rect x="641" y="862" width="424" height="24" rx="0" fill="#f1f5f9" stroke="none" stroke-width="2"/>
+<text x="716" y="880" font-size="17" fill="#152940" font-weight="400" text-anchor="start">slotTerpakai</text>
+<text x="1053" y="879" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Int</text>
+<text x="716" y="904" font-size="17" fill="#152940" font-weight="400" text-anchor="start">ditutupPada</text>
+<text x="1053" y="903" font-size="15" fill="#405670" font-weight="400" text-anchor="end">DateTime?</text>
+<rect x="641" y="910" width="424" height="24" rx="0" fill="#f1f5f9" stroke="none" stroke-width="2"/>
+<text x="716" y="928" font-size="17" fill="#152940" font-weight="400" text-anchor="start">alasanTutup</text>
+<text x="1053" y="927" font-size="15" fill="#405670" font-weight="400" text-anchor="end">String?</text>
+<text x="716" y="952" font-size="17" fill="#152940" font-weight="400" text-anchor="start">createdAt</text>
+<text x="1053" y="951" font-size="15" fill="#405670" font-weight="400" text-anchor="end">DateTime</text>
+<path d="M704 693 V958" stroke="#b8c6d5" stroke-width="1" fill="none"/>
+<rect x="640" y="650" width="426" height="308" rx="13" fill="none" stroke="#00665f" stroke-width="2"/>
+</g>
+<g id="OrderAddOn">
+<rect x="1220" y="0" width="426" height="140" rx="13" fill="white" stroke="none" stroke-width="2"/>
+<rect x="1220" y="0" width="426" height="43" rx="12" fill="#152940" stroke="none" stroke-width="2"/>
+<rect x="1220" y="22" width="426" height="21" rx="0" fill="#152940" stroke="none" stroke-width="2"/>
+<text x="1433" y="29" font-size="21" fill="white" font-weight="700" text-anchor="middle">OrderAddOn</text>
+<text x="1252" y="61" font-size="14" fill="#00665f" font-weight="700" text-anchor="middle">PK FK</text>
+<text x="1296" y="62" font-size="17" fill="#152940" font-weight="700" text-anchor="start">orderId</text>
+<text x="1633" y="61" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Int</text>
+<rect x="1221" y="68" width="424" height="24" rx="0" fill="#f1f5f9" stroke="none" stroke-width="2"/>
+<text x="1252" y="85" font-size="14" fill="#00665f" font-weight="700" text-anchor="middle">PK FK</text>
+<text x="1296" y="86" font-size="17" fill="#152940" font-weight="700" text-anchor="start">addOnId</text>
+<text x="1633" y="85" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Int</text>
+<text x="1296" y="110" font-size="17" fill="#152940" font-weight="400" text-anchor="start">jumlah</text>
+<text x="1633" y="109" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Int</text>
+<text x="1296" y="134" font-size="17" fill="#152940" font-weight="400" text-anchor="start">hargaSaatPesan</text>
+<text x="1633" y="133" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Decimal(12,2)</text>
+<path d="M1284 43 V140" stroke="#b8c6d5" stroke-width="1" fill="none"/>
+<rect x="1220" y="0" width="426" height="140" rx="13" fill="none" stroke="#152940" stroke-width="2"/>
+</g>
+<g id="Kategori">
+<rect x="1220" y="331" width="426" height="92" rx="13" fill="white" stroke="none" stroke-width="2"/>
+<rect x="1220" y="331" width="426" height="43" rx="12" fill="#152940" stroke="none" stroke-width="2"/>
+<rect x="1220" y="353" width="426" height="21" rx="0" fill="#152940" stroke="none" stroke-width="2"/>
+<text x="1433" y="360" font-size="21" fill="white" font-weight="700" text-anchor="middle">Kategori</text>
+<text x="1252" y="392" font-size="14" fill="#00665f" font-weight="700" text-anchor="middle">PK</text>
+<text x="1296" y="393" font-size="17" fill="#152940" font-weight="700" text-anchor="start">id</text>
+<text x="1633" y="392" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Int</text>
+<text x="1252" y="416" font-size="14" fill="#00665f" font-weight="700" text-anchor="middle">UK</text>
+<text x="1296" y="417" font-size="17" fill="#152940" font-weight="700" text-anchor="start">nama</text>
+<text x="1633" y="416" font-size="15" fill="#405670" font-weight="400" text-anchor="end">String</text>
+<path d="M1284 374 V423" stroke="#b8c6d5" stroke-width="1" fill="none"/>
+<rect x="1220" y="331" width="426" height="92" rx="13" fill="none" stroke="#152940" stroke-width="2"/>
+</g>
+<g id="Pesan">
+<rect x="1220" y="790" width="426" height="164" rx="13" fill="white" stroke="none" stroke-width="2"/>
+<rect x="1220" y="790" width="426" height="43" rx="12" fill="#152940" stroke="none" stroke-width="2"/>
+<rect x="1220" y="812" width="426" height="21" rx="0" fill="#152940" stroke="none" stroke-width="2"/>
+<text x="1433" y="819" font-size="21" fill="white" font-weight="700" text-anchor="middle">Pesan</text>
+<text x="1252" y="851" font-size="14" fill="#00665f" font-weight="700" text-anchor="middle">PK</text>
+<text x="1296" y="852" font-size="17" fill="#152940" font-weight="700" text-anchor="start">id</text>
+<text x="1633" y="851" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Int</text>
+<rect x="1221" y="858" width="424" height="24" rx="0" fill="#f1f5f9" stroke="none" stroke-width="2"/>
+<text x="1252" y="875" font-size="14" fill="#00665f" font-weight="700" text-anchor="middle">FK</text>
+<text x="1296" y="876" font-size="17" fill="#152940" font-weight="700" text-anchor="start">orderId</text>
+<text x="1633" y="875" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Int</text>
+<text x="1252" y="899" font-size="14" fill="#00665f" font-weight="700" text-anchor="middle">FK</text>
+<text x="1296" y="900" font-size="17" fill="#152940" font-weight="700" text-anchor="start">pengirimId</text>
+<text x="1633" y="899" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Int</text>
+<rect x="1221" y="906" width="424" height="24" rx="0" fill="#f1f5f9" stroke="none" stroke-width="2"/>
+<text x="1296" y="924" font-size="17" fill="#152940" font-weight="400" text-anchor="start">isi</text>
+<text x="1633" y="923" font-size="15" fill="#405670" font-weight="400" text-anchor="end">String</text>
+<text x="1296" y="948" font-size="17" fill="#152940" font-weight="400" text-anchor="start">createdAt</text>
+<text x="1633" y="947" font-size="15" fill="#405670" font-weight="400" text-anchor="end">DateTime</text>
+<path d="M1284 833 V954" stroke="#b8c6d5" stroke-width="1" fill="none"/>
+<rect x="1220" y="790" width="426" height="164" rx="13" fill="none" stroke="#152940" stroke-width="2"/>
+</g>
+<g id="Ulasan">
+<rect x="1220" y="990" width="426" height="188" rx="13" fill="white" stroke="none" stroke-width="2"/>
+<rect x="1220" y="990" width="426" height="43" rx="12" fill="#152940" stroke="none" stroke-width="2"/>
+<rect x="1220" y="1012" width="426" height="21" rx="0" fill="#152940" stroke="none" stroke-width="2"/>
+<text x="1433" y="1019" font-size="21" fill="white" font-weight="700" text-anchor="middle">Ulasan</text>
+<text x="1252" y="1051" font-size="14" fill="#00665f" font-weight="700" text-anchor="middle">PK FK</text>
+<text x="1296" y="1052" font-size="17" fill="#152940" font-weight="700" text-anchor="start">orderId</text>
+<text x="1633" y="1051" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Int</text>
+<rect x="1221" y="1058" width="424" height="24" rx="0" fill="#f1f5f9" stroke="none" stroke-width="2"/>
+<text x="1252" y="1075" font-size="14" fill="#00665f" font-weight="700" text-anchor="middle">FK</text>
+<text x="1296" y="1076" font-size="17" fill="#152940" font-weight="700" text-anchor="start">artisId</text>
+<text x="1633" y="1075" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Int</text>
+<text x="1296" y="1100" font-size="17" fill="#152940" font-weight="400" text-anchor="start">nilai</text>
+<text x="1633" y="1099" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Int</text>
+<rect x="1221" y="1106" width="424" height="24" rx="0" fill="#f1f5f9" stroke="none" stroke-width="2"/>
+<text x="1296" y="1124" font-size="17" fill="#152940" font-weight="400" text-anchor="start">isi</text>
+<text x="1633" y="1123" font-size="15" fill="#405670" font-weight="400" text-anchor="end">String</text>
+<text x="1296" y="1148" font-size="17" fill="#152940" font-weight="400" text-anchor="start">disembunyikan</text>
+<text x="1633" y="1147" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Boolean</text>
+<text x="1296" y="1172" font-size="17" fill="#152940" font-weight="400" text-anchor="start">createdAt</text>
+<text x="1633" y="1171" font-size="15" fill="#405670" font-weight="400" text-anchor="end">DateTime</text>
+<path d="M1284 1033 V1178" stroke="#b8c6d5" stroke-width="1" fill="none"/>
+<rect x="1220" y="990" width="426" height="188" rx="13" fill="none" stroke="#152940" stroke-width="2"/>
+</g>
+<g id="LogAktivitas">
+<rect x="1220" y="1215" width="426" height="212" rx="13" fill="white" stroke="none" stroke-width="2"/>
+<rect x="1220" y="1215" width="426" height="43" rx="12" fill="#152940" stroke="none" stroke-width="2"/>
+<rect x="1220" y="1237" width="426" height="21" rx="0" fill="#152940" stroke="none" stroke-width="2"/>
+<text x="1433" y="1244" font-size="21" fill="white" font-weight="700" text-anchor="middle">LogAktivitas</text>
+<text x="1252" y="1276" font-size="14" fill="#00665f" font-weight="700" text-anchor="middle">PK</text>
+<text x="1296" y="1277" font-size="17" fill="#152940" font-weight="700" text-anchor="start">id</text>
+<text x="1633" y="1276" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Int</text>
+<rect x="1221" y="1283" width="424" height="24" rx="0" fill="#f1f5f9" stroke="none" stroke-width="2"/>
+<text x="1252" y="1300" font-size="14" fill="#00665f" font-weight="700" text-anchor="middle">FK</text>
+<text x="1296" y="1301" font-size="17" fill="#152940" font-weight="700" text-anchor="start">orderId</text>
+<text x="1633" y="1300" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Int</text>
+<text x="1252" y="1324" font-size="14" fill="#00665f" font-weight="700" text-anchor="middle">FK</text>
+<text x="1296" y="1325" font-size="17" fill="#152940" font-weight="700" text-anchor="start">userId</text>
+<text x="1633" y="1324" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Int</text>
+<rect x="1221" y="1331" width="424" height="24" rx="0" fill="#f1f5f9" stroke="none" stroke-width="2"/>
+<text x="1296" y="1349" font-size="17" fill="#152940" font-weight="400" text-anchor="start">aksi</text>
+<text x="1633" y="1348" font-size="15" fill="#405670" font-weight="400" text-anchor="end">String</text>
+<text x="1296" y="1373" font-size="17" fill="#152940" font-weight="400" text-anchor="start">statusLama</text>
+<text x="1633" y="1372" font-size="15" fill="#405670" font-weight="400" text-anchor="end">StatusOrder?</text>
+<rect x="1221" y="1379" width="424" height="24" rx="0" fill="#f1f5f9" stroke="none" stroke-width="2"/>
+<text x="1296" y="1397" font-size="17" fill="#152940" font-weight="400" text-anchor="start">statusBaru</text>
+<text x="1633" y="1396" font-size="15" fill="#405670" font-weight="400" text-anchor="end">StatusOrder?</text>
+<text x="1296" y="1421" font-size="17" fill="#152940" font-weight="400" text-anchor="start">waktu</text>
+<text x="1633" y="1420" font-size="15" fill="#405670" font-weight="400" text-anchor="end">DateTime</text>
+<path d="M1284 1258 V1427" stroke="#b8c6d5" stroke-width="1" fill="none"/>
+<rect x="1220" y="1215" width="426" height="212" rx="13" fill="none" stroke="#152940" stroke-width="2"/>
+</g>
+<g id="Pengembalian">
+<rect x="1220" y="1452" width="426" height="212" rx="13" fill="white" stroke="none" stroke-width="2"/>
+<rect x="1220" y="1452" width="426" height="43" rx="12" fill="#152940" stroke="none" stroke-width="2"/>
+<rect x="1220" y="1474" width="426" height="21" rx="0" fill="#152940" stroke="none" stroke-width="2"/>
+<text x="1433" y="1481" font-size="21" fill="white" font-weight="700" text-anchor="middle">Pengembalian</text>
+<text x="1252" y="1513" font-size="14" fill="#00665f" font-weight="700" text-anchor="middle">PK</text>
+<text x="1296" y="1514" font-size="17" fill="#152940" font-weight="700" text-anchor="start">id</text>
+<text x="1633" y="1513" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Int</text>
+<rect x="1221" y="1520" width="424" height="24" rx="0" fill="#f1f5f9" stroke="none" stroke-width="2"/>
+<text x="1252" y="1537" font-size="14" fill="#00665f" font-weight="700" text-anchor="middle">FK</text>
+<text x="1296" y="1538" font-size="17" fill="#152940" font-weight="700" text-anchor="start">orderId</text>
+<text x="1633" y="1537" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Int</text>
+<text x="1296" y="1562" font-size="17" fill="#152940" font-weight="400" text-anchor="start">nominal</text>
+<text x="1633" y="1561" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Decimal(12,2)</text>
+<rect x="1221" y="1568" width="424" height="24" rx="0" fill="#f1f5f9" stroke="none" stroke-width="2"/>
+<text x="1252" y="1585" font-size="14" fill="#00665f" font-weight="700" text-anchor="middle">UK</text>
+<text x="1296" y="1586" font-size="17" fill="#152940" font-weight="700" text-anchor="start">nomorReferensi</text>
+<text x="1633" y="1585" font-size="15" fill="#405670" font-weight="400" text-anchor="end">String</text>
+<text x="1296" y="1610" font-size="17" fill="#152940" font-weight="400" text-anchor="start">catatan</text>
+<text x="1633" y="1609" font-size="15" fill="#405670" font-weight="400" text-anchor="end">String</text>
+<rect x="1221" y="1616" width="424" height="24" rx="0" fill="#f1f5f9" stroke="none" stroke-width="2"/>
+<text x="1252" y="1633" font-size="14" fill="#00665f" font-weight="700" text-anchor="middle">FK</text>
+<text x="1296" y="1634" font-size="17" fill="#152940" font-weight="700" text-anchor="start">adminId</text>
+<text x="1633" y="1633" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Int</text>
+<text x="1296" y="1658" font-size="17" fill="#152940" font-weight="400" text-anchor="start">createdAt</text>
+<text x="1633" y="1657" font-size="15" fill="#405670" font-weight="400" text-anchor="end">DateTime</text>
+<path d="M1284 1495 V1664" stroke="#b8c6d5" stroke-width="1" fill="none"/>
+<rect x="1220" y="1452" width="426" height="212" rx="13" fill="none" stroke="#152940" stroke-width="2"/>
+</g>
+<g id="ProgressUpdate">
+<rect x="1800" y="0" width="426" height="284" rx="13" fill="white" stroke="none" stroke-width="2"/>
+<rect x="1800" y="0" width="426" height="43" rx="12" fill="#152940" stroke="none" stroke-width="2"/>
+<rect x="1800" y="22" width="426" height="21" rx="0" fill="#152940" stroke="none" stroke-width="2"/>
+<text x="2013" y="29" font-size="21" fill="white" font-weight="700" text-anchor="middle">ProgressUpdate</text>
+<text x="1832" y="61" font-size="14" fill="#00665f" font-weight="700" text-anchor="middle">PK</text>
+<text x="1876" y="62" font-size="17" fill="#152940" font-weight="700" text-anchor="start">id</text>
+<text x="2213" y="61" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Int</text>
+<rect x="1801" y="68" width="424" height="24" rx="0" fill="#f1f5f9" stroke="none" stroke-width="2"/>
+<text x="1832" y="85" font-size="14" fill="#00665f" font-weight="700" text-anchor="middle">FK</text>
+<text x="1876" y="86" font-size="17" fill="#152940" font-weight="700" text-anchor="start">orderId</text>
+<text x="2213" y="85" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Int</text>
+<text x="1876" y="110" font-size="17" fill="#152940" font-weight="400" text-anchor="start">tahap</text>
+<text x="2213" y="109" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Tahap</text>
+<rect x="1801" y="116" width="424" height="24" rx="0" fill="#f1f5f9" stroke="none" stroke-width="2"/>
+<text x="1876" y="134" font-size="17" fill="#152940" font-weight="400" text-anchor="start">gambarPreviewPath</text>
+<text x="2213" y="133" font-size="15" fill="#405670" font-weight="400" text-anchor="end">String</text>
+<text x="1876" y="158" font-size="17" fill="#152940" font-weight="400" text-anchor="start">catatanArtis</text>
+<text x="2213" y="157" font-size="15" fill="#405670" font-weight="400" text-anchor="end">String?</text>
+<rect x="1801" y="164" width="424" height="24" rx="0" fill="#f1f5f9" stroke="none" stroke-width="2"/>
+<text x="1876" y="182" font-size="17" fill="#152940" font-weight="400" text-anchor="start">keputusan</text>
+<text x="2213" y="181" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Keputusan</text>
+<text x="1876" y="206" font-size="17" fill="#152940" font-weight="400" text-anchor="start">catatanBuyer</text>
+<text x="2213" y="205" font-size="15" fill="#405670" font-weight="400" text-anchor="end">String?</text>
+<rect x="1801" y="212" width="424" height="24" rx="0" fill="#f1f5f9" stroke="none" stroke-width="2"/>
+<text x="1876" y="230" font-size="17" fill="#152940" font-weight="400" text-anchor="start">gambarRevisiPath</text>
+<text x="2213" y="229" font-size="15" fill="#405670" font-weight="400" text-anchor="end">String?</text>
+<text x="1876" y="254" font-size="17" fill="#152940" font-weight="400" text-anchor="start">createdAt</text>
+<text x="2213" y="253" font-size="15" fill="#405670" font-weight="400" text-anchor="end">DateTime</text>
+<text x="1876" y="278" font-size="17" fill="#152940" font-weight="400" text-anchor="start">diputuskanPada</text>
+<text x="2213" y="277" font-size="15" fill="#405670" font-weight="400" text-anchor="end">DateTime?</text>
+<path d="M1864 43 V284" stroke="#b8c6d5" stroke-width="1" fill="none"/>
+<rect x="1800" y="0" width="426" height="284" rx="13" fill="none" stroke="#152940" stroke-width="2"/>
+</g>
+<g id="Order">
+<rect x="1800" y="614" width="426" height="596" rx="13" fill="white" stroke="none" stroke-width="2"/>
+<rect x="1800" y="614" width="426" height="43" rx="12" fill="#00665f" stroke="none" stroke-width="2"/>
+<rect x="1800" y="636" width="426" height="21" rx="0" fill="#00665f" stroke="none" stroke-width="2"/>
+<text x="2013" y="643" font-size="21" fill="white" font-weight="700" text-anchor="middle">Order</text>
+<text x="1832" y="675" font-size="14" fill="#00665f" font-weight="700" text-anchor="middle">PK</text>
+<text x="1876" y="676" font-size="17" fill="#152940" font-weight="700" text-anchor="start">id</text>
+<text x="2213" y="675" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Int</text>
+<rect x="1801" y="682" width="424" height="24" rx="0" fill="#f1f5f9" stroke="none" stroke-width="2"/>
+<text x="1876" y="700" font-size="17" fill="#152940" font-weight="400" text-anchor="start">judul</text>
+<text x="2213" y="699" font-size="15" fill="#405670" font-weight="400" text-anchor="end">String</text>
+<text x="1832" y="723" font-size="14" fill="#00665f" font-weight="700" text-anchor="middle">FK</text>
+<text x="1876" y="724" font-size="17" fill="#152940" font-weight="700" text-anchor="start">buyerId</text>
+<text x="2213" y="723" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Int</text>
+<rect x="1801" y="730" width="424" height="24" rx="0" fill="#f1f5f9" stroke="none" stroke-width="2"/>
+<text x="1832" y="747" font-size="14" fill="#00665f" font-weight="700" text-anchor="middle">FK</text>
+<text x="1876" y="748" font-size="17" fill="#152940" font-weight="700" text-anchor="start">artisId</text>
+<text x="2213" y="747" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Int</text>
+<text x="1832" y="771" font-size="14" fill="#00665f" font-weight="700" text-anchor="middle">FK</text>
+<text x="1876" y="772" font-size="17" fill="#152940" font-weight="700" text-anchor="start">paketId</text>
+<text x="2213" y="771" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Int</text>
+<rect x="1801" y="778" width="424" height="24" rx="0" fill="#f1f5f9" stroke="none" stroke-width="2"/>
+<text x="1832" y="795" font-size="14" fill="#00665f" font-weight="700" text-anchor="middle">FK</text>
+<text x="1876" y="796" font-size="17" fill="#152940" font-weight="700" text-anchor="start">kategoriId</text>
+<text x="2213" y="795" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Int</text>
+<text x="1876" y="820" font-size="17" fill="#152940" font-weight="400" text-anchor="start">hargaSaatPesan</text>
+<text x="2213" y="819" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Decimal(12,2)</text>
+<rect x="1801" y="826" width="424" height="24" rx="0" fill="#f1f5f9" stroke="none" stroke-width="2"/>
+<text x="1876" y="844" font-size="17" fill="#152940" font-weight="400" text-anchor="start">totalHarga</text>
+<text x="2213" y="843" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Decimal(12,2)</text>
+<text x="1876" y="868" font-size="17" fill="#152940" font-weight="400" text-anchor="start">persenDPSaatPesan</text>
+<text x="2213" y="867" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Int</text>
+<rect x="1801" y="874" width="424" height="24" rx="0" fill="#f1f5f9" stroke="none" stroke-width="2"/>
+<text x="1876" y="892" font-size="17" fill="#152940" font-weight="400" text-anchor="start">kuotaRevisiSaatPesan</text>
+<text x="2213" y="891" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Int</text>
+<text x="1876" y="916" font-size="17" fill="#152940" font-weight="400" text-anchor="start">targetHariSaatPesan</text>
+<text x="2213" y="915" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Int</text>
+<rect x="1801" y="922" width="424" height="24" rx="0" fill="#f1f5f9" stroke="none" stroke-width="2"/>
+<text x="1876" y="940" font-size="17" fill="#152940" font-weight="400" text-anchor="start">status</text>
+<text x="2213" y="939" font-size="15" fill="#405670" font-weight="400" text-anchor="end">StatusOrder</text>
+<text x="1876" y="964" font-size="17" fill="#152940" font-weight="400" text-anchor="start">tahap</text>
+<text x="2213" y="963" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Tahap</text>
+<rect x="1801" y="970" width="424" height="24" rx="0" fill="#f1f5f9" stroke="none" stroke-width="2"/>
+<text x="1876" y="988" font-size="17" fill="#152940" font-weight="400" text-anchor="start">deskripsiBrief</text>
+<text x="2213" y="987" font-size="15" fill="#405670" font-weight="400" text-anchor="end">String</text>
+<text x="1876" y="1012" font-size="17" fill="#152940" font-weight="400" text-anchor="start">jawaban</text>
+<text x="2213" y="1011" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Json</text>
+<rect x="1801" y="1018" width="424" height="24" rx="0" fill="#f1f5f9" stroke="none" stroke-width="2"/>
+<text x="1876" y="1036" font-size="17" fill="#152940" font-weight="400" text-anchor="start">hakPakaiSaatPesan</text>
+<text x="2213" y="1035" font-size="15" fill="#405670" font-weight="400" text-anchor="end">String</text>
+<text x="1876" y="1060" font-size="17" fill="#152940" font-weight="400" text-anchor="start">batasDP</text>
+<text x="2213" y="1059" font-size="15" fill="#405670" font-weight="400" text-anchor="end">DateTime?</text>
+<rect x="1801" y="1066" width="424" height="24" rx="0" fill="#f1f5f9" stroke="none" stroke-width="2"/>
+<text x="1876" y="1084" font-size="17" fill="#152940" font-weight="400" text-anchor="start">batasPelunasan</text>
+<text x="2213" y="1083" font-size="15" fill="#405670" font-weight="400" text-anchor="end">DateTime?</text>
+<text x="1876" y="1108" font-size="17" fill="#152940" font-weight="400" text-anchor="start">batasReview</text>
+<text x="2213" y="1107" font-size="15" fill="#405670" font-weight="400" text-anchor="end">DateTime?</text>
+<rect x="1801" y="1114" width="424" height="24" rx="0" fill="#f1f5f9" stroke="none" stroke-width="2"/>
+<text x="1876" y="1132" font-size="17" fill="#152940" font-weight="400" text-anchor="start">fileFinalPath</text>
+<text x="2213" y="1131" font-size="15" fill="#405670" font-weight="400" text-anchor="end">String?</text>
+<text x="1876" y="1156" font-size="17" fill="#152940" font-weight="400" text-anchor="start">tahapDimulaiPada</text>
+<text x="2213" y="1155" font-size="15" fill="#405670" font-weight="400" text-anchor="end">DateTime?</text>
+<rect x="1801" y="1162" width="424" height="24" rx="0" fill="#f1f5f9" stroke="none" stroke-width="2"/>
+<text x="1876" y="1180" font-size="17" fill="#152940" font-weight="400" text-anchor="start">createdAt</text>
+<text x="2213" y="1179" font-size="15" fill="#405670" font-weight="400" text-anchor="end">DateTime</text>
+<text x="1876" y="1204" font-size="17" fill="#152940" font-weight="400" text-anchor="start">updatedAt</text>
+<text x="2213" y="1203" font-size="15" fill="#405670" font-weight="400" text-anchor="end">DateTime</text>
+<path d="M1864 657 V1210" stroke="#b8c6d5" stroke-width="1" fill="none"/>
+<rect x="1800" y="614" width="426" height="596" rx="13" fill="none" stroke="#00665f" stroke-width="2"/>
+</g>
+<g id="Pembayaran">
+<rect x="1800" y="1332" width="426" height="332" rx="13" fill="white" stroke="none" stroke-width="2"/>
+<rect x="1800" y="1332" width="426" height="43" rx="12" fill="#152940" stroke="none" stroke-width="2"/>
+<rect x="1800" y="1354" width="426" height="21" rx="0" fill="#152940" stroke="none" stroke-width="2"/>
+<text x="2013" y="1361" font-size="21" fill="white" font-weight="700" text-anchor="middle">Pembayaran</text>
+<text x="1832" y="1393" font-size="14" fill="#00665f" font-weight="700" text-anchor="middle">PK</text>
+<text x="1876" y="1394" font-size="17" fill="#152940" font-weight="700" text-anchor="start">id</text>
+<text x="2213" y="1393" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Int</text>
+<rect x="1801" y="1400" width="424" height="24" rx="0" fill="#f1f5f9" stroke="none" stroke-width="2"/>
+<text x="1832" y="1417" font-size="14" fill="#00665f" font-weight="700" text-anchor="middle">FK</text>
+<text x="1876" y="1418" font-size="17" fill="#152940" font-weight="700" text-anchor="start">orderId</text>
+<text x="2213" y="1417" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Int</text>
+<text x="1876" y="1442" font-size="17" fill="#152940" font-weight="400" text-anchor="start">jenis</text>
+<text x="2213" y="1441" font-size="15" fill="#405670" font-weight="400" text-anchor="end">JenisPembayaran</text>
+<rect x="1801" y="1448" width="424" height="24" rx="0" fill="#f1f5f9" stroke="none" stroke-width="2"/>
+<text x="1876" y="1466" font-size="17" fill="#152940" font-weight="400" text-anchor="start">nominal</text>
+<text x="2213" y="1465" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Decimal(12,2)</text>
+<text x="1876" y="1490" font-size="17" fill="#152940" font-weight="400" text-anchor="start">cara</text>
+<text x="2213" y="1489" font-size="15" fill="#405670" font-weight="400" text-anchor="end">CaraBayar</text>
+<rect x="1801" y="1496" width="424" height="24" rx="0" fill="#f1f5f9" stroke="none" stroke-width="2"/>
+<text x="1832" y="1513" font-size="14" fill="#00665f" font-weight="700" text-anchor="middle">UK</text>
+<text x="1876" y="1514" font-size="17" fill="#152940" font-weight="700" text-anchor="start">nomorReferensi</text>
+<text x="2213" y="1513" font-size="15" fill="#405670" font-weight="400" text-anchor="end">String</text>
+<text x="1876" y="1538" font-size="17" fill="#152940" font-weight="400" text-anchor="start">buktiPath</text>
+<text x="2213" y="1537" font-size="15" fill="#405670" font-weight="400" text-anchor="end">String?</text>
+<rect x="1801" y="1544" width="424" height="24" rx="0" fill="#f1f5f9" stroke="none" stroke-width="2"/>
+<text x="1876" y="1562" font-size="17" fill="#152940" font-weight="400" text-anchor="start">tagihan</text>
+<text x="2213" y="1561" font-size="15" fill="#405670" font-weight="400" text-anchor="end">Json?</text>
+<text x="1876" y="1586" font-size="17" fill="#152940" font-weight="400" text-anchor="start">kedaluwarsaPada</text>
+<text x="2213" y="1585" font-size="15" fill="#405670" font-weight="400" text-anchor="end">DateTime?</text>
+<rect x="1801" y="1592" width="424" height="24" rx="0" fill="#f1f5f9" stroke="none" stroke-width="2"/>
+<text x="1876" y="1610" font-size="17" fill="#152940" font-weight="400" text-anchor="start">status</text>
+<text x="2213" y="1609" font-size="15" fill="#405670" font-weight="400" text-anchor="end">StatusPembayaran</text>
+<text x="1876" y="1634" font-size="17" fill="#152940" font-weight="400" text-anchor="start">createdAt</text>
+<text x="2213" y="1633" font-size="15" fill="#405670" font-weight="400" text-anchor="end">DateTime</text>
+<text x="1876" y="1658" font-size="17" fill="#152940" font-weight="400" text-anchor="start">diverifikasiPada</text>
+<text x="2213" y="1657" font-size="15" fill="#405670" font-weight="400" text-anchor="end">DateTime?</text>
+<path d="M1864 1375 V1664" stroke="#b8c6d5" stroke-width="1" fill="none"/>
+<rect x="1800" y="1332" width="426" height="332" rx="13" fill="none" stroke="#152940" stroke-width="2"/>
+</g>
+<rect x="640" y="1055" width="426" height="609" rx="14" fill="#f3f7fa" stroke="none" stroke-width="2"/>
+<text x="670" y="1104" font-size="23" fill="#152940" font-weight="700" text-anchor="start">Notasi Crow’s Foot</text>
+<path d="M670 1142 v28 M670 1156 h69" stroke="#364960" stroke-width="2" fill="none"/>
+<g transform="translate(670 1156) rotate(0)">
+<path d="M9 -10 V10" stroke="#364960" stroke-width="2" fill="none"/>
+<path d="M17 -10 V10" stroke="#364960" stroke-width="2" fill="none"/>
+</g>
+<text x="760" y="1162" font-size="18" fill="#152940" font-weight="400" text-anchor="start">Tepat satu  (1)</text>
+<path d="M670 1190 v28 M670 1204 h69" stroke="#364960" stroke-width="2" fill="none"/>
+<g transform="translate(670 1204) rotate(0)">
+<path d="M9 -10 V10" stroke="#364960" stroke-width="2" fill="none"/>
+<circle cx="25" cy="0" r="6" fill="white" stroke="#364960" stroke-width="2"/>
+</g>
+<text x="760" y="1210" font-size="18" fill="#152940" font-weight="400" text-anchor="start">Nol atau satu  (0..1)</text>
+<path d="M670 1238 v28 M670 1252 h69" stroke="#364960" stroke-width="2" fill="none"/>
+<g transform="translate(670 1252) rotate(0)">
+<path d="M0 -9 L17 0 L0 9" stroke="#364960" stroke-width="2" fill="none"/>
+<circle cx="25" cy="0" r="6" fill="white" stroke="#364960" stroke-width="2"/>
+</g>
+<text x="760" y="1258" font-size="18" fill="#152940" font-weight="400" text-anchor="start">Nol atau banyak  (0..N)</text>
+<path d="M670 1292 H1036" stroke="#bac9d6" stroke-width="1" fill="none"/>
+<text x="670" y="1336" font-size="18" fill="#00665f" font-weight="700" text-anchor="start">PK</text>
+<text x="760" y="1336" font-size="18" fill="#152940" font-weight="400" text-anchor="start">Kunci utama</text>
+<text x="670" y="1375" font-size="18" fill="#00665f" font-weight="700" text-anchor="start">FK</text>
+<text x="760" y="1375" font-size="18" fill="#152940" font-weight="400" text-anchor="start">Kunci asing</text>
+<text x="670" y="1414" font-size="18" fill="#00665f" font-weight="700" text-anchor="start">UK</text>
+<text x="760" y="1414" font-size="18" fill="#152940" font-weight="400" text-anchor="start">Nilai unik</text>
+<text x="670" y="1453" font-size="18" fill="#00665f" font-weight="700" text-anchor="start">?</text>
+<text x="760" y="1453" font-size="18" fill="#152940" font-weight="400" text-anchor="start">Boleh NULL</text>
+<text x="670" y="1492" font-size="18" fill="#00665f" font-weight="700" text-anchor="start">[]</text>
+<text x="760" y="1492" font-size="18" fill="#152940" font-weight="400" text-anchor="start">Larik</text>
+<text x="670" y="1550" font-size="19" fill="#152940" font-weight="700" text-anchor="start">OrderAddOn</text>
+<text x="670" y="1586" font-size="17" fill="#152940" font-weight="400" text-anchor="start">orderId dan addOnId membentuk</text>
+<text x="670" y="1613" font-size="17" fill="#152940" font-weight="400" text-anchor="start">satu kunci utama gabungan.</text>
+</g></svg>

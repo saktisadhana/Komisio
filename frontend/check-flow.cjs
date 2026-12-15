@@ -245,7 +245,7 @@ async function run() {
       .setInputFiles(path.join(fixtures, "sketsa.jpg"));
     await artist
       .locator("#layers")
-      .getByText("Impor", { exact: true })
+      .getByText("sketsa.jpg", { exact: true })
       .waitFor();
     await draw(artist, -0.14);
     await screenshot(artist, "02-studio-artis");
@@ -305,6 +305,10 @@ async function run() {
       );
       await api(buyer, "orders/" + id + "/approve", 409, { versi: version });
     }
+    await buyer.getByText("Batas pelunasan", { exact: true }).waitFor();
+    await open(artist, id);
+    await artist.getByText("Batas pelunasan", { exact: true }).waitFor();
+    assert.equal(await artist.getByRole("button", { name: "Batalkan", exact: true }).count(), 0);
     const buyerToken = await buyer.evaluate(
       () => JSON.parse(sessionStorage.getItem("komisio-session")).token,
     );

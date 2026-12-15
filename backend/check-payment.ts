@@ -80,6 +80,16 @@ try {
     f.set(field, gambar, "ref.jpg");
     return f;
   };
+  // Pembulatan DP tidak boleh menyisakan tagihan nol.
+  const paket = await prisma.paket.findUniqueOrThrow({ where: { id: listing.id } });
+  try {
+    for (const persenDP of [1, 99]) {
+      await prisma.paket.update({ where: { id: paket.id }, data: { harga: 1, persenDP } });
+      await api(sari, "orders", brief({ ide: "Rubah", pakai: "Kado" }), 400);
+    }
+  } finally {
+    await prisma.paket.update({ where: { id: paket.id }, data: { harga: paket.harga, persenDP: paket.persenDP } });
+  }
   await api(sari, "orders", brief({ pakai: "Kado" }), 400);
   await api(sari, "orders", brief({ ide: "Rubah", pakai: "Bukan pilihan" }), 400);
   await api(sari, "orders", brief({ ide: "Rubah", pakai: "Kado" }, "ref_ide"), 400);
@@ -136,6 +146,65 @@ try {
   assert.equal(batal.logs.at(-1).aksi, "PEMBAYARAN_PERLU_DITINJAU");
   assert.equal(await slot(), slotAwal);
 
+  // Pesanan seed memiliki bukti pelunasan manual. Ulangi persetujuan sebagai
+  // artis setelah tenggat review untuk menguji jalur pembeli yang tidak aktif.
+  const contoh = await prisma.order.findFirstOrThrow({
+    where: { judul: "Headshot vtuber" },
+    include: { pembayaran: true, progress: { where: { tahap: "FINAL" } } },
+  });
+  const url = "orders/" + contoh.id;
+  const wip = contoh.progress[0];
+  const bukti = contoh.pembayaran.find((p) => p.jenis === "PELUNASAN")!;
+  const lewat = new Date(Date.now() - 1000);
+  await prisma.order.update({
+    where: { id: contoh.id },
+    data: { batasPelunasan: lewat },
+  });
+  await api(rina, url + "/cancel", {}, 409);
+  assert.equal(await slot(), slotAwal);
+  await api(rina, url + "/payments/" + bukti.id + "/reject", {});
+  await prisma.order.update({
+    where: { id: contoh.id },
+    data: {
+      status: "MENUNGGU_REVIEW", batasReview: lewat, batasPelunasan: null,
+      progress: { update: { where: { id: wip.id }, data: { keputusan: "MENUNGGU", diputuskanPada: null } } },
+    },
+  });
+  const final = await api(rina, url + "/auto-approve", { versi: wip.id });
+  assert.equal(final.status, "MENUNGGU_PELUNASAN");
+  const disetujui = await prisma.progressUpdate.findUniqueOrThrow({ where: { id: wip.id } });
+  const batas = Date.parse(final.batasPelunasan);
+  assert.equal(batas - +disetujui.diputuskanPada!, 72 * 3600_000);
+  await api(rina, url + "/cancel", {}, 409);
+  const { kirimPengingat } = await import("./src/services/notifikasi");
+  for (const waktu of [batas - 1000, batas - 1000, batas, batas]) await kirimPengingat(new Date(waktu));
+  for (const [jenis, userId] of [["dekat", contoh.buyerId], ["lewat", contoh.artisId]] as const) {
+    const kunci = ["pelunasan", jenis, contoh.id, batas].join("-");
+    assert.equal(await prisma.notifikasi.count({ where: { userId, kunci } }), 1);
+  }
+
+  const tagihan = await api(sari, url + "/tagihan", { cara: "QRIS" }, 201);
+  await prisma.order.update({ where: { id: contoh.id }, data: { batasPelunasan: lewat } });
+  await api(rina, url + "/cancel", {}, 409);
+  assert.equal((await api(rina, url)).status, "MENUNGGU_PELUNASAN");
+  await api(sari, url + "/payments/" + tagihan.id + "/tutup", {});
+  await api(sari, url + "/cancel", {}, 409);
+  const hasil = await Promise.all([1, 2].map(() => fetch(base + url + "/cancel", {
+    method: "POST", headers: { Authorization: "Bearer " + rina },
+  }).then((res) => res.status)));
+  assert.deepEqual(hasil.sort(), [200, 409]);
+  assert.equal(await slot(), slotAwal - 1);
+  const dibatalkan = await api(sari, url);
+  assert.equal(dibatalkan.status, "DIBATALKAN");
+  assert.equal(dibatalkan.logs.at(-1).aksi, "BATALKAN_PELUNASAN_LEWAT");
+  assert.equal(dibatalkan.pembayaran.find((p: { jenis: string }) => p.jenis === "DP").status, "TERVERIFIKASI");
+  await api(sari, url + "/final", undefined, 403);
+  Object.assign(transaksi.get(tagihan.nomorReferensi)!, { status: "settlement" });
+  await webhook(tagihan.nomorReferensi);
+  assert.equal((await api(sari, url)).status, "DIBATALKAN");
+  assert.equal(await slot(), slotAwal - 1);
+  await api(sari, url + "/final", undefined, 403);
+  console.log("Lulus: tenggat pelunasan, pengingat, bukti manual, QRIS aktif, pembatalan ganda, file final terkunci.");
   console.log("Lulus: brief wajib, akses referensi, satu tagihan aktif, ganti metode, tanda tangan, nominal, notifikasi ganda, dana terlambat.");
 } finally {
   server.close();

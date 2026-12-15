@@ -28,6 +28,7 @@ const sorts = [
   ["totalHarga:asc", "Harga terendah"],
   ["totalHarga:desc", "Harga tertinggi"],
   ["batasDP:asc", "Batas DP"],
+  ["batasPelunasan:asc", "Batas pelunasan"],
   ["batasReview:asc", "Batas review"],
 ];
 

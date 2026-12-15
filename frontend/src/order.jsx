@@ -81,7 +81,11 @@ function OrderContent({ order, user, reload }) {
   const [result, setResult] = useState({});
   const [version, setVersion] = useState(null);
   const path = "orders/" + order.id;
-  const pending = order.pembayaran.find((p) => p.status === "MENUNGGU");
+  const isDP = order.status === "MENUNGGU_DP";
+  const deadline = isDP ? order.batasDP : order.batasPelunasan;
+  const pending = order.pembayaran.find(
+    (p) => p.status === "MENUNGGU" && p.jenis === (isDP ? "DP" : "PELUNASAN"),
+  );
   const manual = pending?.cara === "MANUAL"; // bukti transfer, diperiksa artis
   const status = order.status;
   const paying = status === "MENUNGGU_DP" || status === "MENUNGGU_PELUNASAN";
@@ -346,11 +350,19 @@ function OrderContent({ order, user, reload }) {
                   <b>{rupiah(due)}</b>
                 </div>
               )}
-              {status === "MENUNGGU_DP" && (
-                <div className="pair">
-                  <span>Batas DP</span>
-                  <b>{date(order.batasDP)}</b>
-                </div>
+              {paying && deadline && (
+                <>
+                  <div className="pair">
+                    <span>{isDP ? "Batas DP" : "Batas pelunasan"}</span>
+                    <b>{date(deadline)}</b>
+                  </div>
+                  {lock(deadline) && !pending && (
+                    <p role="status">
+                      Tenggat sudah lewat. Artis dapat membatalkan pesanan
+                      selama tidak ada pembayaran yang menunggu.
+                    </p>
+                  )}
+                </>
               )}
               {isReview && (
                 <>
@@ -430,15 +442,17 @@ function OrderContent({ order, user, reload }) {
                   </>
                 )}
                 {artist &&
-                  status === "MENUNGGU_DP" &&
-                  lock(order.batasDP) &&
+                  paying &&
+                  lock(deadline) &&
                   !pending && (
                     <button
                       className="outline"
                       onClick={() =>
                         choose(
-                          "Batalkan karena DP lewat tenggat?",
-                          "Slot komisi akan kembali tersedia.",
+                          isDP ? "Batalkan karena DP lewat tenggat?" : "Batalkan karena pelunasan lewat tenggat?",
+                          isDP
+                            ? "Slot komisi akan kembali tersedia."
+                            : "Slot kembali tersedia. File final tetap terkunci dan DP tidak dikembalikan otomatis.",
                           "Batalkan pesanan",
                           "/cancel",
                         )
@@ -520,7 +534,7 @@ function OrderContent({ order, user, reload }) {
                             label(order.tahap).toLowerCase() +
                             "?",
                           order.tahap === "FINAL"
-                            ? "Pesanan akan masuk ke pelunasan."
+                            ? "Kamu punya 3 hari untuk melunasi pesanan setelah menyetujui tahap final."
                             : "Artis akan melanjutkan ke tahap berikutnya.",
                           "Setujui tahap",
                           "/approve",
@@ -561,7 +575,9 @@ function OrderContent({ order, user, reload }) {
                       onClick={() =>
                         choose(
                           "Setujui setelah tenggat?",
-                          "Batas waktu review sudah lewat.",
+                          order.tahap === "FINAL"
+                            ? "Pembeli punya 3 hari untuk melunasi pesanan setelah persetujuan ini."
+                            : "Batas waktu review sudah lewat.",
                           "Setujui otomatis",
                           "/auto-approve",
                           { versi: latest.id },

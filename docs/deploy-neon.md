@@ -50,7 +50,7 @@ neon deploy --branch production --env .env.production --no-env-pull
 
 Log server: `neon logs query --branch production --source function --since 1h`
 
-`neon deploy` juga memasang pemicu `pengingat`, yang memeriksa batas DP dan batas review setiap 3 jam. Server menolak panggilan ke `/tugas/pengingat` yang bukan dari Neon.
+`neon deploy` juga memasang pemicu `pengingat`, yang memeriksa batas DP, review, dan pelunasan setiap 3 jam. Server menolak panggilan ke `/tugas/pengingat` yang bukan dari Neon.
 
 ## Akun admin
 

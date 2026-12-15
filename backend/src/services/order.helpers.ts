@@ -9,6 +9,7 @@ export type Tx = Prisma.TransactionClient;
 export const HARI = 24 * 60 * 60 * 1000;
 /** Batas pembeli membayar DP sejak pesanan diterima (sama dengan seed). */
 export const BATAS_DP_HARI = 2;
+export const BATAS_PELUNASAN_HARI = 3;
 /** Batas pembeli memberi keputusan sejak WIP diunggah. Lewat dari ini artis boleh "Setujui otomatis". */
 export const BATAS_REVIEW_HARI = 3;
 

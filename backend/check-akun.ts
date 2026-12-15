@@ -125,9 +125,9 @@ try {
   const hitung = (userId: number, judul: string) => prisma.notifikasi.count({ where: { userId, judul, tautan: "/orders/" + id } });
   const o = await prisma.order.findUniqueOrThrow({ where: { id } });
   await kirimPengingat(new Date(+batas - 30 * 3600_000));
-  assert.equal(await hitung(o.buyerId, "DP harus dibayar sebelum besok"), 0);
+  assert.equal(await hitung(o.buyerId, "Batas DP dalam 24 jam"), 0);
   for (let i = 0; i < 2; i++) await kirimPengingat(new Date(+batas - 3600_000));
-  assert.equal(await hitung(o.buyerId, "DP harus dibayar sebelum besok"), 1);
+  assert.equal(await hitung(o.buyerId, "Batas DP dalam 24 jam"), 1);
   for (let i = 0; i < 2; i++) await kirimPengingat(new Date(+batas + 1000));
   assert.equal(await hitung(o.artisId, "Batas DP sudah lewat"), 1);
 

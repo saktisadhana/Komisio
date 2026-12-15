@@ -467,6 +467,7 @@ async function main() {
     const nominalDP = Math.round((totalHarga * paket.persenDP) / 100);
     const nominalPelunasan = totalHarga - nominalDP;
 
+    const finalDisetujui = p.wip?.find((w) => w.tahap === "FINAL" && w.keputusan === "SETUJU")?.diputuskan;
     const order = await prisma.order.create({
       data: {
         judul: p.judul,
@@ -485,6 +486,7 @@ async function main() {
         jawaban: await jawabanSeed(paket.pertanyaan, p.judul, buyer.id),
         hakPakaiSaatPesan: paket.hakPakai,
         batasDP: p.batasDP ?? (p.diterima !== undefined ? new Date(hariLalu(p.diterima).getTime() + 2 * HARI) : null),
+        batasPelunasan: finalDisetujui !== undefined ? hariLagi(3 - finalDisetujui) : null,
         batasReview: p.batasReview ?? null,
         fileFinalPath: p.fileFinal ? await seedFile("final.jpg", `uploads/final/seed-${nomorTrx}-final.jpg`) : null,
         tahapDimulaiPada: p.tahapDimulai !== undefined ? hariLalu(p.tahapDimulai) : null,

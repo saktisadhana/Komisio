@@ -1,5 +1,7 @@
 # Backend Business Logic — Bagian Nasar
 
+> **Pembaruan setelah versi yang diuji di bagian 7.** Persetujuan FINAL oleh pembeli atau artis menetapkan `batasPelunasan` 72 jam kemudian. Mulai tenggat itu, artis dapat membatalkan jika tidak ada bukti atau tagihan pelunasan yang menunggu. Lihat [proses bisnis terbaru](01-proses-bisnis.md) dan [pengujian pembayaran](../check-payment.ts).
+
 Dokumen ini menjelaskan apa yang dibangun untuk bagian **Backend Business Logic** (Nasar), file yang
 ditambahkan, bagaimana semuanya bergantung pada fondasi **Naoval** (System Design & Database), dan
 bagian mana yang kemudian dikembangkan **Sakti**.

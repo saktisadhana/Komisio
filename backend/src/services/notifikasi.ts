@@ -13,6 +13,7 @@ const KALIMAT: [RegExp, string, string][] = [
   [/^TERIMA_PESANAN$/, "Artis menerima pesananmu", "Bayar DP dalam 2 hari supaya pengerjaan dimulai."],
   [/^TOLAK_PESANAN$/, "Artis menolak pesananmu", "Kamu bisa memesan listing lain."],
   [/^BATALKAN_DP_LEWAT$/, "Pesanan dibatalkan artis", "Batas pembayaran DP sudah lewat."],
+  [/^BATALKAN_PELUNASAN_LEWAT$/, "Pesanan dibatalkan artis", "Batas pelunasan sudah lewat. File final tetap terkunci."],
   [/^BATALKAN_/, "Pesanan dibatalkan pembeli", "Slotmu tidak terpakai lagi."],
   [/^ADMIN_BATALKAN$/, "Pesanan dibatalkan pengelola Komisio", "Buka pesanan untuk melihat alasannya di percakapan."],
   [/^ADMIN_PENGEMBALIAN$/, "Pengembalian dana dicatat", "Rinciannya ada di bagian Pembayaran."],
@@ -23,8 +24,9 @@ const KALIMAT: [RegExp, string, string][] = [
   [/^VERIFIKASI_PELUNASAN_OTOMATIS$/, "Pesanan sudah dilunasi", "File final terbuka untuk pembeli."],
   [/^VERIFIKASI_PELUNASAN$/, "Pelunasan terverifikasi", "File final siap diunduh."],
   [/^UNGGAH_WIP_/, "Progres baru menunggu tinjauanmu", "Setujui atau minta revisi dalam 3 hari."],
-  [/^SETUJUI_WIP_FINAL$/, "Gambar final disetujui", "Menunggu pelunasan dari pembeli."],
+  [/^SETUJUI_WIP_FINAL$/, "Gambar final disetujui", "Pembeli punya waktu 3 hari untuk melunasi pesanan."],
   [/^SETUJUI_WIP_/, "Tahap disetujui pembeli", "Lanjutkan ke tahap berikutnya."],
+  [/^SETUJUI_OTOMATIS_FINAL$/, "Tahap final disetujui setelah tenggat", "Lunasi pesanan dalam 3 hari untuk membuka file final."],
   [/^SETUJUI_OTOMATIS_/, "Tahap disetujui otomatis", "Batas waktu tinjauan sudah lewat."],
   [/^MINTA_REVISI_/, "Pembeli meminta revisi", "Baca catatannya di halaman pesanan."],
 ];
@@ -88,26 +90,34 @@ const tanggal = (d: Date) =>
 
 export async function kirimPengingat(sekarang = new Date()) {
   const besok = new Date(+sekarang + 24 * JAM);
-  const pilih = { id: true, judul: true, buyerId: true, artisId: true, batasDP: true, batasReview: true } as const;
-  const [dp, review] = await Promise.all([
-    prisma.order.findMany({ where: { status: "MENUNGGU_DP", batasDP: { lte: besok } }, select: pilih }),
+  const pilih = { id: true, judul: true, buyerId: true, artisId: true, batasDP: true, batasReview: true, batasPelunasan: true } as const;
+  const tanpaTagihan = { none: { status: "MENUNGGU" } } as const;
+  const [pelunasan, dp, review] = await Promise.all([
+    prisma.order.findMany({
+      where: { status: "MENUNGGU_PELUNASAN", batasPelunasan: { lte: besok }, pembayaran: tanpaTagihan },
+      select: pilih,
+    }),
+    prisma.order.findMany({ where: { status: "MENUNGGU_DP", batasDP: { lte: besok }, pembayaran: tanpaTagihan }, select: pilih }),
     prisma.order.findMany({ where: { status: "MENUNGGU_REVIEW", batasReview: { lte: besok } }, select: pilih }),
   ]);
-  const buat = (o: (typeof dp)[number], jenis: "dp" | "review", batas: Date): Baru => {
+  const buat = (o: (typeof dp)[number], jenis: "dp" | "pelunasan" | "review", batas: Date): Baru => {
     const lewat = batas <= sekarang;
+    const nama = { dp: "DP", pelunasan: "pelunasan", review: "tinjauan" }[jenis];
     return {
       userId: lewat ? o.artisId : o.buyerId,
       tautan: "/orders/" + o.id,
       kunci: `${jenis}-${lewat ? "lewat" : "dekat"}-${o.id}-${+batas}`,
-      judul: lewat
-        ? jenis === "dp" ? "Batas DP sudah lewat" : "Batas tinjauan sudah lewat"
-        : jenis === "dp" ? "DP harus dibayar sebelum besok" : "Tinjauanmu ditunggu sebelum besok",
+      judul: lewat ? `Batas ${nama} sudah lewat` : `Batas ${nama} dalam 24 jam`,
       isi: lewat
-        ? `${o.judul}. ${jenis === "dp" ? "Kamu boleh membatalkan pesanan ini." : "Kamu boleh menyetujui tahap ini dan lanjut."}`
+        ? `${o.judul}. ${jenis === "review" ? "Kamu boleh menyetujui tahap ini dan lanjut." : "Kamu boleh membatalkan jika tidak ada pembayaran yang menunggu."}`
         : `${o.judul}. Batasnya ${tanggal(batas)}.`,
     };
   };
-  await beriTahu(prisma, [...dp.map((o) => buat(o, "dp", o.batasDP!)), ...review.map((o) => buat(o, "review", o.batasReview!))]);
+  await beriTahu(prisma, [
+    ...dp.map((o) => buat(o, "dp", o.batasDP!)),
+    ...pelunasan.map((o) => buat(o, "pelunasan", o.batasPelunasan!)),
+    ...review.map((o) => buat(o, "review", o.batasReview!)),
+  ]);
   await prisma.notifikasi.deleteMany({ where: { createdAt: { lt: new Date(+sekarang - 90 * 24 * JAM) } } });
   adaBaru = true;
   await kirimPush();

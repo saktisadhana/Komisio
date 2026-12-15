@@ -10,7 +10,7 @@ Stack: **Express 5 · TypeScript · Prisma 7 · PostgreSQL** (lokal lewat Docker
 | File                                                   | Isi                                                                     |
 | ------------------------------------------------------ | ----------------------------------------------------------------------- |
 | [`docs/01-proses-bisnis.md`](docs/01-proses-bisnis.md) | Aktor, diagram status, aksi per status, aturan slot, transaksi T1–T3    |
-| [`docs/02-erd.md`](docs/02-erd.md)                     | ERD 11 tabel, relasi, dan alasan setiap keputusan desain                 |
+| [`docs/02-erd.md`](docs/02-erd.md)                     | ERD 18 tabel, relasi, dan alasan setiap keputusan desain                 |
 | [`docs/03-kontrak-api.md`](docs/03-kontrak-api.md)     | Draf kontrak API: format JSON, kode status, daftar endpoint per anggota |
 | [`docs/04-backend-business-logic.md`](docs/04-backend-business-logic.md) | Bagian Nasar: fitur yang dibangun, file baru, hubungan dengan fondasi Naoval, hasil uji |
 

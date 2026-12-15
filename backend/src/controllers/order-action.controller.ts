@@ -6,6 +6,8 @@ import { prisma } from "../lib/prisma";
 import { ambilFile, pathDb } from "../lib/upload";
 import {
   BATAS_DP_HARI,
+  BATAS_PELUNASAN_HARI,
+  HARI,
   BATAS_REVIEW_HARI,
   URUTAN_TAHAP,
   ambilPesananMilik,
@@ -67,7 +69,7 @@ export const tolakPesanan: RequestHandler = async (req, res) => {
 // POST /orders/:id/cancel — pembatalan oleh pembeli atau artis
 //   Pembeli : DIAJUKAN                    → slot tidak berubah
 //   Pembeli : DIKERJAKAN & tahap SKETSA   → slot kembali, DP hangus
-//   Artis   : MENUNGGU_DP & batasDP lewat → slot kembali
+//   Artis   : DP atau pelunasan lewat tenggat tanpa pembayaran tertunda → slot kembali
 // ---------------------------------------------------------------------
 export const batalkanPesanan: RequestHandler = async (req, res) => {
   const id = parseId(req.params.id);
@@ -91,19 +93,20 @@ export const batalkanPesanan: RequestHandler = async (req, res) => {
     aksi = "BATALKAN_DP_HANGUS";
     syarat = { status: "DIKERJAKAN", tahap: "SKETSA" };
     pakaiSlotSebelumnya = true;
-  } else if (user.role === "ARTIS" && order.status === "MENUNGGU_DP") {
-    if (!order.batasDP || order.batasDP > new Date()) {
-      throw new HttpError(409, "Pesanan baru bisa dibatalkan setelah batas pembayaran DP lewat");
+  } else if (user.role === "ARTIS" && (order.status === "MENUNGGU_DP" || order.status === "MENUNGGU_PELUNASAN")) {
+    const dp = order.status === "MENUNGGU_DP";
+    const batas = dp ? order.batasDP : order.batasPelunasan;
+    const sekarang = new Date();
+    if (!batas || batas > sekarang) {
+      throw new HttpError(409, dp
+        ? "Pesanan baru bisa dibatalkan setelah batas pembayaran DP lewat"
+        : "Pesanan baru bisa dibatalkan setelah batas pelunasan lewat");
     }
-    await segarkanPesanan(id); // tagihan QRIS/VA bisa saja sudah dibayar atau kedaluwarsa
-    const adaBuktiMenunggu = await prisma.pembayaran.count({
-      where: { orderId: id, jenis: "DP", status: "MENUNGGU" },
-    });
-    if (adaBuktiMenunggu > 0) {
-      throw new HttpError(409, "Pembeli sedang membayar DP. Tunggu tagihannya selesai, atau periksa bukti yang sudah diunggah.");
-    }
-    aksi = "BATALKAN_DP_LEWAT";
-    syarat = { status: "MENUNGGU_DP" };
+    await segarkanPesanan(id);
+    aksi = dp ? "BATALKAN_DP_LEWAT" : "BATALKAN_PELUNASAN_LEWAT";
+    syarat = dp
+      ? { status: "MENUNGGU_DP", batasDP: { lte: sekarang } }
+      : { status: "MENUNGGU_PELUNASAN", batasPelunasan: { lte: sekarang } };
     pakaiSlotSebelumnya = true;
   } else {
     throw new HttpError(
@@ -114,9 +117,12 @@ export const batalkanPesanan: RequestHandler = async (req, res) => {
 
   await prisma.$transaction(async (tx) => {
     await ubahStatusBersyarat(tx, id, syarat, { status: "DIBATALKAN" });
-    if (user.role === "ARTIS" && await tx.pembayaran.count({
-      where: { orderId: id, jenis: "DP", status: "MENUNGGU" },
-    })) throw new HttpError(409, "Periksa bukti DP sebelum membatalkan pesanan.");
+    // Pembuatan pembayaran juga mengunci Order lebih dulu. Jika ada pembayaran
+    // yang mendahului pembatalan, batalkan perubahan status dalam transaksi ini.
+    if (user.role === "ARTIS" && await tx.pembayaran.findFirst({
+      where: { orderId: id, jenis: order.status === "MENUNGGU_DP" ? "DP" : "PELUNASAN", status: "MENUNGGU" },
+      select: { id: true },
+    })) throw new HttpError(409, "Periksa bukti transfer atau tunggu tagihan aktif selesai sebelum membatalkan.");
     if (pakaiSlotSebelumnya) await kembalikanSlot(tx, order.artisId);
     await catatLog(tx, { orderId: id, userId: user.id, aksi, statusLama: order.status, statusBaru: "DIBATALKAN" });
   });
@@ -213,9 +219,9 @@ async function setujuiWip(order: Order, userId: number, prefixAksi: string, vers
     await ubahStatusBersyarat(
       tx,
       order.id,
-      { status: "MENUNGGU_REVIEW", tahap: order.tahap },
+      { status: "MENUNGGU_REVIEW", tahap: order.tahap, batasReview: order.batasReview },
       terakhir
-        ? { status: statusBaru, batasReview: null }
+        ? { status: statusBaru, batasReview: null, batasPelunasan: new Date(+sekarang + BATAS_PELUNASAN_HARI * HARI) }
         : { status: statusBaru, tahap: tahapBaru, tahapDimulaiPada: sekarang, batasReview: null },
     );
 
@@ -298,7 +304,7 @@ export const mintaRevisi: RequestHandler = async (req, res) => {
     await ubahStatusBersyarat(
       tx,
       id,
-      { status: "MENUNGGU_REVIEW", tahap: order.tahap },
+      { status: "MENUNGGU_REVIEW", tahap: order.tahap, batasReview: order.batasReview },
       {
         status: "DIKERJAKAN",
         batasReview: null,
