@@ -15,7 +15,7 @@
 | Tanggal | string ISO 8601, contoh `"2026-12-08T13:00:00.000Z"` |
 | Uang (`Decimal`) | dikirim sebagai **string**, contoh `"250000"`. Frontend memakai `Number(x)` sebelum menghitung/menampilkan. |
 | Autentikasi | header `Authorization: Bearer <token>`. Payload JWT: `{ id, role }`. |
-| Upload file | `multipart/form-data`, disimpan di folder `uploads/` backend |
+| Upload file | `multipart/form-data`. Disimpan lewat `lib/berkas.ts`: folder `uploads/` backend, atau Neon Object Storage jika `AWS_ENDPOINT_URL_S3` diisi. Maks 9 MB per file |
 
 ## 2. Format respons
 
@@ -80,9 +80,10 @@ Login akun contoh gagal → **401** "Email atau password salah". Token berlaku *
 | Method | Path | Role | Keterangan |
 |---|---|---|---|
 | GET | `/orders` | login | Daftar. Pembeli hanya melihat pesanannya, artis hanya pesanan untuknya. |
-| GET | `/orders/:id` | pemilik | Detail + addOns + progress (riwayat WIP) + pembayaran + logs |
-| POST | `/orders` | BUYER | Buat pesanan |
+| GET | `/orders/:id` | pemilik | Detail + addOns + progress (riwayat WIP) + pembayaran + logs + `antrean`. `fileFinalPath` hanya dikirim saat `SELESAI` |
+| POST | `/orders` | BUYER | Buat pesanan. Listing yang ditutup / draf → **409** |
 | PATCH | `/orders/:id` | BUYER pemilik | Ubah `judul`/`deskripsiBrief`, hanya saat `DIAJUKAN` |
+| DELETE | `/orders/:id` | BUYER pemilik | Batalkan pengajuan, hanya saat `DIAJUKAN`. Status menjadi `DIBATALKAN`, data dan log tetap ada |
 
 **Query `GET /orders`:**
 
@@ -112,7 +113,12 @@ Login akun contoh gagal → **401** "Email atau password salah". Token berlaku *
 ```
 Jika ada gambar referensi, kirim `multipart/form-data`: field `data` berisi JSON di atas, gambar di field `ref_<idPertanyaan>` (maksimal 5 per pertanyaan).
 
-`hargaSaatPesan` dan `totalHarga` **tidak** dikirim frontend; backend menghitungnya dari paket dan add-on.
+`artisId` dan `kategoriId` boleh tidak dikirim: backend mengambilnya dari listing. Jika dikirim dan tidak cocok → **400**.
+`jawaban` berisi `{ idPertanyaan: jawaban }`. Pertanyaan wajib yang kosong → **400** dengan `details` per pertanyaan.
+`deskripsiBrief` wajib hanya jika listing tidak punya pertanyaan.
+
+`hargaSaatPesan`, `totalHarga`, `persenDPSaatPesan`, `kuotaRevisiSaatPesan`, `targetHariSaatPesan`, dan `hakPakaiSaatPesan`
+**tidak** dikirim frontend. Backend menghitung atau menyalinnya dari listing dan add-on.
 
 ### 4.3 Aksi perpindahan status — *Nasar*
 
@@ -120,17 +126,17 @@ Jika ada gambar referensi, kirim `multipart/form-data`: field `data` berisi JSON
 |---|---|---|---|---|
 | POST | `/orders/:id/accept` | ARTIS | — | DIAJUKAN → MENUNGGU_DP **[T1]** |
 | POST | `/orders/:id/reject` | ARTIS | — | DIAJUKAN → DITOLAK |
-| POST | `/orders/:id/cancel` | BUYER / ARTIS | — | lihat syarat di `01-proses-bisnis.md` |
-| POST | `/orders/:id/payments` | BUYER | multipart: `bukti` (file), `nomorReferensi` | tetap; jenis DP/PELUNASAN ditentukan backend dari status |
-| POST | `/orders/:id/payments/:paymentId/verify` | ARTIS | — | MENUNGGU_DP → DIKERJAKAN, atau MENUNGGU_PELUNASAN → SELESAI **[T3]** |
-| POST | `/orders/:id/payments/:paymentId/reject` | ARTIS | — | pembayaran → DITOLAK, status pesanan tetap |
-| POST | `/orders/:id/progress` | ARTIS | multipart: `gambar` (file), `catatanArtis`; pada tahap FINAL juga `fileFinal` | DIKERJAKAN → MENUNGGU_REVIEW |
-| POST | `/orders/:id/approve` | BUYER | — | MENUNGGU_REVIEW → DIKERJAKAN (tahap +1) / MENUNGGU_PELUNASAN **[T2]** |
-| POST | `/orders/:id/revise` | BUYER | `{ catatanBuyer }` | MENUNGGU_REVIEW → DIKERJAKAN (tahap sama) |
-| POST | `/orders/:id/auto-approve` | ARTIS | — | sama seperti approve, hanya jika `batasReview` lewat |
+| POST | `/orders/:id/cancel` | BUYER / ARTIS | — | → DIBATALKAN, syarat di tabel aturan di bawah. `DELETE /orders/:id` = cancel khusus `DIAJUKAN` |
+| POST | `/orders/:id/payments` | BUYER | multipart: `bukti` (file), `nomorReferensi` | tetap; transfer manual. Jenis DP/PELUNASAN ditentukan backend dari status. QRIS/VA lihat 4.8 |
+| POST | `/orders/:id/payments/:paymentId/verify` | ARTIS | — | MENUNGGU_DP → DIKERJAKAN, atau MENUNGGU_PELUNASAN → SELESAI **[T3]**. Hanya pembayaran manual |
+| POST | `/orders/:id/payments/:paymentId/reject` | ARTIS | — | pembayaran → DITOLAK, status pesanan tetap. Hanya pembayaran manual |
+| POST | `/orders/:id/progress` | ARTIS | multipart: `gambar` (file), `catatanArtis`; pada tahap FINAL juga `fileFinal`. Opsional `tahap`, `versi` | DIKERJAKAN → MENUNGGU_REVIEW |
+| POST | `/orders/:id/approve` | BUYER | opsional `{ versi }` | MENUNGGU_REVIEW → DIKERJAKAN (tahap +1) / MENUNGGU_PELUNASAN **[T2]** |
+| POST | `/orders/:id/revise` | BUYER | `{ catatanBuyer, versi? }`, atau multipart dengan `gambar` (layer PNG) | MENUNGGU_REVIEW → DIKERJAKAN (tahap sama) |
+| POST | `/orders/:id/auto-approve` | ARTIS | opsional `{ versi }` | sama seperti approve, hanya jika `batasReview` lewat |
 | GET | `/orders/:id/final` | BUYER pemilik | — | unduh file penuh, hanya jika `SELESAI` (selain itu 403) |
 
-#### Aturan aksi yang sudah diimplementasikan (Nasar)
+#### Aturan aksi yang berlaku di kode (Nasar, dikembangkan Sakti)
 
 | Hal | Aturan |
 |---|---|
@@ -139,19 +145,25 @@ Jika ada gambar referensi, kirim `multipart/form-data`: field `data` berisi JSON
 | Aksi ganda | Perpindahan status memakai update bersyarat (`WHERE status = ...`) di dalam transaksi. Permintaan kedua / bersamaan → **409**, tidak ada perubahan ganda. |
 | Batas DP | `batasDP` = waktu diterima + **2 hari**. |
 | Batas review | `batasReview` = waktu WIP diunggah + **3 hari**. Dikosongkan lagi setelah pembeli memutuskan. |
-| Nominal pembayaran | Dihitung backend, tidak dikirim frontend. DP = `totalHarga × Paket.persenDP / 100` (dibulatkan). Pelunasan = `totalHarga − DP terverifikasi`. |
-| Unggah bukti | Ditolak **409** jika masih ada bukti jenis yang sama berstatus MENUNGGU, atau `nomorReferensi` sudah pernah dipakai (termasuk bukti yang ditolak). |
-| Batalkan | Pembeli: `DIAJUKAN`, atau `DIKERJAKAN` + tahap `SKETSA` (DP hangus, slot kembali). Artis: `MENUNGGU_DP` setelah `batasDP` lewat **dan** tidak ada bukti DP yang belum diperiksa (slot kembali). Selain itu **409**. |
-| Revisi | `catatanBuyer` wajib. Kuota habis (`jumlah REVISI tahap ini ≥ kuotaRevisiPerTahap`) → **409**. |
+| Nominal pembayaran | Dihitung backend, tidak dikirim frontend. DP = `totalHarga × Order.persenDPSaatPesan / 100`, dibulatkan ke rupiah. Pelunasan = `totalHarga − DP terverifikasi`. |
+| Unggah bukti / buat tagihan | Ditolak **409** jika masih ada pembayaran jenis yang sama berstatus MENUNGGU (bukti manual atau tagihan QRIS/VA aktif), atau `nomorReferensi` sudah pernah dipakai (termasuk bukti yang ditolak). Pengecekan dilakukan setelah baris pesanan dikunci, jadi kiriman bersamaan hanya diterima satu. |
+| Batalkan | Pembeli: `DIAJUKAN`, atau `DIKERJAKAN` + tahap `SKETSA` (DP hangus, slot kembali). Artis: `MENUNGGU_DP` setelah `batasDP` lewat **dan** tidak ada bukti DP atau tagihan QRIS/VA yang masih menunggu (slot kembali). Selain itu **409**. |
+| Revisi | `catatanBuyer` wajib. Kuota habis (`jumlah REVISI tahap ini ≥ Order.kuotaRevisiSaatPesan`) → **409**. Layer `gambar` harus PNG maksimal 2048×2048 (**400**). |
+| Versi | `versi` = id WIP terakhir yang dilihat pengguna. Jika dikirim dan bukan WIP terbaru → **409**. Pada `progress`, `tahap` yang berbeda dari tahap pesanan → **409**. |
+| Verifikasi | `verify` / `reject` hanya untuk pembayaran manual; QRIS/VA → **409**. QRIS/VA lunas memakai transaksi T3 yang sama secara otomatis. |
 | Unggah WIP | `gambar` wajib. `fileFinal` wajib di tahap FINAL dan ditolak di tahap lain. |
-| File | `bukti` & `gambar`: jpg/jpeg/png/webp. `fileFinal`: jpg/jpeg/png/webp/zip/psd/pdf. Maks 9 MB per file dan 10 MB per permintaan. Nama file diacak. Request yang gagal menghapus lagi file yang sudah terunggah. |
-| Akses file | `/uploads/preview/*` dan `/uploads/bukti/*` bisa dibuka langsung. `/uploads/final/*` **tidak**; hanya lewat `GET /orders/:id/final`. |
+| File | `bukti` & `gambar`: jpg/jpeg/png/webp. `fileFinal`: jpg/jpeg/png/webp/zip/psd/pdf. Maks 9 MB per file, 20 file per permintaan. Nama file diacak. Request yang gagal menghapus lagi file yang sudah terunggah. |
+| Akses file | Tidak ada URL statis `/uploads/*`. Preview, bukti, referensi, dan QRIS dibuka lewat `GET /media?file=<path>` dengan JWT pemilik pesanan (bukan pemilik → **404**). File final hanya lewat `GET /orders/:id/final`. |
 | Respons aksi | `data` = pesanan terbaru setelah aksi (atau pembayaran, untuk unggah/tolak bukti). |
 
 Nama `aksi` di `LogAktivitas`: `BUAT_PESANAN`, `UBAH_PESANAN`, `TERIMA_PESANAN`, `TOLAK_PESANAN`,
 `BATALKAN_PESANAN`, `BATALKAN_DP_HANGUS`, `BATALKAN_DP_LEWAT`, `UNGGAH_BUKTI_DP`, `UNGGAH_BUKTI_PELUNASAN`,
-`VERIFIKASI_DP`, `VERIFIKASI_PELUNASAN`, `TOLAK_BUKTI_DP`, `TOLAK_BUKTI_PELUNASAN`, `UNGGAH_WIP_<TAHAP>`,
-`SETUJUI_WIP_<TAHAP>`, `SETUJUI_OTOMATIS_<TAHAP>`, `MINTA_REVISI_<TAHAP>`.
+`VERIFIKASI_DP`, `VERIFIKASI_PELUNASAN`, `VERIFIKASI_DP_OTOMATIS`, `VERIFIKASI_PELUNASAN_OTOMATIS`,
+`TOLAK_BUKTI_DP`, `TOLAK_BUKTI_PELUNASAN`, `BUAT_TAGIHAN_QRIS`, `BUAT_TAGIHAN_VA`, `PEMBAYARAN_PERLU_DITINJAU`,
+`UNGGAH_WIP_<TAHAP>`, `SETUJUI_WIP_<TAHAP>`, `SETUJUI_OTOMATIS_<TAHAP>`, `MINTA_REVISI_<TAHAP>`,
+`ADMIN_BATALKAN`, `ADMIN_PENGEMBALIAN`.
+
+Setiap log sekaligus membuat notifikasi untuk pihak lain di pesanan itu.
 
 ### 4.4 Data pendukung (CRUD) — *Anggota 4*
 
@@ -250,7 +262,9 @@ Semua hanya untuk ADMIN. Setiap POST wajib membawa `alasan` (5–500 karakter) d
 
 ## 5. Yang perlu diputuskan kelompok
 
-1. Persen DP per paket (`Paket.persenDP`, sudah ada di schema) atau angka tetap untuk semua?
-2. Apakah `judul` pesanan wajib diisi? (Schema saat ini: **wajib**.)
-3. Order tidak punya endpoint DELETE; "hapus" diganti aksi **Batalkan** supaya riwayat dan log tetap ada. Setuju?
-4. Apakah pesanan berstatus `MENUNGGU_REVIEW` ikut dihitung **Terlambat**? (Usulan: tidak, karena yang ditunggu adalah pembeli, bukan artis.)
+Status keempat pertanyaan awal berdasarkan kode saat ini. Tandai "disepakati" setelah dibahas kelompok.
+
+1. **Persen DP**: per listing (`Paket.persenDP`), disalin ke `Order.persenDPSaatPesan` saat memesan.
+2. **`judul` pesanan**: wajib.
+3. **Hapus pesanan**: tidak ada hapus permanen. `DELETE /orders/:id` membatalkan pengajuan (status `DIBATALKAN`), riwayat dan log tetap ada.
+4. **`MENUNGGU_REVIEW` dihitung Terlambat?** Ya. Dashboard (`services/monitoring.ts`) menghitung `DIKERJAKAN` dan `MENUNGGU_REVIEW` yang `tahapDimulaiPada` sudah lewat `targetHariSaatPesan`. Ini berbeda dari usulan awal (tidak dihitung), jadi perlu dikonfirmasi kelompok.
