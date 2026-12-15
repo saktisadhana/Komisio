@@ -18,7 +18,8 @@ tambahan dibuat untuk mesin Canvas 2D Komisio yang sudah ada.
 | Ekspor gambar | PNG/JPG/WebP pada 1× atau 2×; latar transparan untuk PNG/WebP; hanya layer terlihat, tanpa overlay masukan pembeli |
 | Proyek berlayer | Simpan/buka `.komisio` lewat menu Perangkat; teks tetap bisa diedit pada studio versi ini |
 | Reset kanvas | Ikon tong sampah di toolbar bawah atau tombol Reset kanvas pada panel layer; konfirmasi sebelum menghapus semua layer lokal, dengan Undo/Redo selama sesi terbuka |
-| Referensi gambar | Panel terpisah dengan maksimal 6 acuan, zoom, geser gambar/panel, hitam-putih, dan penyimpanan lokal; acuan tidak masuk ke layer atau ekspor |
+| Coret di atas gambar | Tombol di panel layer membuat layer kosong paling atas; petunjuk menjelaskan saat layer aktif berada di bawah gambar lain |
+| Warna layar | Pipet layar lewat EyeDropper pada browser yang mendukung, serta salin kode HEX; pembatalan tidak mengganti warna |
 | Penyimpanan | Draf lokal IndexedDB; penyimpanan cloud manual menggunakan integrasi sebelumnya |
 | Antarmuka | Desktop: layer di kiri, properti di kanan, toolbar mengambang; tablet/HP: panel gabungan dan toolbar yang bisa digeser |
 | Ruang kreatif Atelier | Identitas Komisio, sambutan pada kanvas baru, thumbnail dokumen, deskripsi dan pratinjau alat, ukuran kuas cepat, empat palet tematik, tooltip pintasan, dan tombol tema terang/gelap |
@@ -46,18 +47,34 @@ dikunci transparansinya akan menampilkan petunjuk dan tombol untuk mematikannya;
 percobaan menggambar pada kondisi itu tidak menambah langkah Undo kosong.
 Kunci layer, layer tersembunyi, dan opasitas 0 juga dapat mencegah goresan terlihat.
 
-### Panel referensi
+### Coretan tertutup gambar impor
 
-Pilih **Buka referensi** di panel Properti, atau ikon gambar bertumpuk pada toolbar
-(geser toolbar di HP bila belum terlihat). Pilih **Tambah referensi**, lalu unggah
-PNG/JPG/WebP. Maksimal 6 gambar per kanvas dan 20 MB per file sumber. Acuan dibuat
-menjadi pratinjau maksimal 1200 px, sehingga berkas asli tidak diubah.
+Gambar PNG/JPG/WebP diimpor ke layer teratas dan langsung dipilih. Kamu bisa
+menggambar pada layer tersebut. Jika kemudian memilih layer di bawahnya,
+latar putih gambar impor dapat menutupi goresan. Ini mengikuti urutan layer.
 
-Geser judul panel untuk memindahkannya, gunakan Zoom dan seret gambar untuk melihat
-detail, lalu **Pas** untuk mengembalikan tampilan. Hitam-putih membantu memeriksa
-terang/gelap. Referensi disimpan di IndexedDB per kanvas. Referensi tidak ikut
-ekspor gambar, file `.komisio`, transfer layer, maupun simpan cloud; ini adalah
-alat bantu lokal pada perangkat tersebut. Hapus referensi tidak menghapus karya.
+Untuk mencoret tanpa mengubah gambar asli, pilih **Coret di atas gambar** di
+panel Susunan layer. Studio menambahkan layer kosong paling atas, memilih kuas,
+dan menutup panel HP agar bisa langsung menggambar. Semua layer lama tetap ada.
+Tindakan dapat dibatalkan dengan Undo dan mengikuti batas 12 layer. Pada batas
+tersebut, pilih layer teratas yang dapat diedit. Mode pemesan tetap menggunakan
+layer masukan terpisah yang sudah ada.
+
+Petunjuk ditampilkan ketika ada layer bergambar yang terlihat di atas layer aktif.
+Studio tidak otomatis memindahkan layer yang sedang kamu kerjakan.
+
+### Mengambil dan menyalin warna
+
+- Pipet **K** mengambil warna pada kanvas, lalu kembali ke kuas.
+- **Ambil warna layar** tersedia di Properti warna. Klik,
+  lalu pilih warna di layar (termasuk di luar jendela web); Esc membatalkan.
+  Fitur memerlukan browser dengan EyeDropper dan konteks aman seperti HTTPS
+  atau localhost. Jika tidak didukung, pipet kanvas tetap tersedia.
+  Lihat [MDN EyeDropper](https://developer.mozilla.org/en-US/docs/Web/API/EyeDropper_API).
+- **Salin HEX** menyalin kode warna aktif. Jika izin clipboard tidak tersedia,
+  kode dipilih di panel Properti untuk disalin lewat Ctrl+C/menu Salin.
+
+Pemilihan warna tidak mengubah piksel karya atau menambahkan langkah Undo.
 
 ## Menjalankan
 
@@ -96,7 +113,6 @@ Versi prototipe mandiri juga tersedia setelah build di `modern/Komisio.html#beba
 | --- | --- |
 | `editor-tools.js` | Render dan validasi teks, editor teks, geometri bentuk, ekspor gambar, panduan pintasan |
 | `atelier.js` | Palet tematik, deskripsi alat, pratinjau alat aktif, dan tooltip yang mengikuti hover/fokus |
-| `references.js` | Impor, tampilan, interaksi, pembatasan, dan penyimpanan referensi lokal yang terpisah dari karya |
 | `paint.js` | Integrasi alat baru, metadata layer teks, posisi panel responsif, impor dan ekspor |
 | `paint.css` | Tata letak workspace dan kontrol desktop/ponsel |
 | `transfer.js` | Simpan/baca metadata teks opsional dalam arsip `.komisio` dengan validasi |
@@ -109,7 +125,7 @@ Dengan Chrome terpasang dan bundle telah dibuat:
 
 ```powershell
 node modern/check-studio.cjs
-node modern/check-reference.cjs
+node modern/check-colors.cjs
 node modern/check-paint.cjs
 node modern/check-devices.cjs
 node modern/check-site.cjs
@@ -134,11 +150,11 @@ kuas, dan sambutan kanvas baru tetap berada di dalam kertas pada tampilan HP.
 Pengujian tekanan pena memakai input kode warna agar tidak bergantung pada
 warna tertentu dalam palet bawaan.
 
-`check-reference.cjs` memeriksa petunjuk alpha-lock kosong, batas alpha saat
-mewarnai, impor referensi, pan/zoom, hitam-putih, perpindahan panel, pemulihan
-setelah reload, penolakan file salah, batas jumlah, hapus referensi, serta batas
-panel pada layar kecil. Pengujian membandingkan piksel kanvas dan hasil ekspor
-untuk memastikan acuan tidak masuk ke karya.
+`check-colors.cjs` memeriksa alpha-lock pada layer kosong, batas alpha saat
+mewarnai, pemilihan warna layar (hasil disimulasikan), pembatalan, error, browser
+tanpa dukungan EyeDropper, salin HEX dan alternatif saat clipboard ditolak.
+Pemilihan piksel lewat UI sistem masih perlu dicoba manual. Uji juga memastikan
+warna yang dipilih tidak mengubah piksel karya dan tata letak tetap sesuai layar.
 
 ## Batasan
 

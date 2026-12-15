@@ -1,7 +1,6 @@
 import { transformLayer } from "./transform.js";
 import { editText, exportImage, shapePath, shortcutHelp } from "./editor-tools.js";
 import { studioPalettes, toolDescriptions, toolPreview, setupTooltips } from "./atelier.js";
-import { referencePanel } from "./references.js";
 import { blendModes, devices, paired, pack, unpack } from "./transfer.js";
 import {
   Brush,
@@ -60,7 +59,6 @@ import {
   Sun,
   Moon,
   FolderOpen,
-  Images,
 } from "lucide";
 const icons = {
   Brush,
@@ -119,7 +117,6 @@ const icons = {
   Sun,
   Moon,
   FolderOpen,
-  Images,
 };
 const icon = (id, w = 19) =>
   '<svg width="' +
@@ -548,6 +545,8 @@ async function init(root, route, arg, controller, source, project, integration) 
         project?.text ||
         "Potret karakter berjaket merah dengan headphone. Tambahkan aksen warna pada lineart.";
   const showWelcome = personal && !local && !cloud?.file;
+  const screenColorSupported = typeof window.EyeDropper === "function" && window.isSecureContext;
+  let screenPicking = false;
   root.innerHTML = `<div class="paint pc-atelier${cloud ? " pc-cloud" : ""}">
  <div class="pc-top"><a class="pc-back" href="${html(back)}" title="Kembali" aria-label="Kembali">${icon("ChevronLeft", 20)}</a><a class="pc-studio-brand" href="${html(back)}" aria-label="Komisio, kembali"><span class="pc-brand-mark">${icon("Sparkles", 21)}</span><span>komisio<small>STUDIO</small></span></a><div class="pc-name"><small>${cloud ? "Pustaka cloud" : live ? "Pesanan / " + who : "Ruang kreatif / " + label}</small><h1>${html(title)}</h1></div>${switcher}<div class="pc-end"><span id="saving" data-state="ready" role="status">Draf lokal</span>${small("theme", "Ganti tema", "Moon", "pc-theme")}${!buyer ? action("devices", paired ? "Wi-Fi" : "File proyek", "FolderOpen", "pc-devices") : ""}${!buyer && !personal ? small("download", "Ekspor gambar", "Download") : ""}${cloud ? action("cloud-save", "Simpan cloud", "CloudCheck", "primary pc-cloud-save") : ""}${send}</div></div>
  <div class="pc-controls"><div class="pc-history">${small("undo", "Urungkan (Ctrl Z)", "Undo2")}${small("redo", "Ulangi (Ctrl Y)", "Redo2")}</div>
@@ -556,15 +555,14 @@ async function init(root, route, arg, controller, source, project, integration) 
  <div class="pc-end">${small("mirror", "Simetri vertikal", "FlipHorizontal2")}${small("focus", "Mode fokus (G)", "Expand")}${small("minus", "Perkecil", "Minus")}<button data-op="fit" id="percent">100%</button>${small("plus", "Perbesar", "Plus")}${small("fit", "Pas di layar", "Maximize")}</div></div>
  <div class="pc-main">
  <aside class="pc-document" aria-label="Panel layer"><div class="pc-document-heading"><span>DOKUMEN</span><strong>${html(title)}</strong><div class="pc-document-meta"><small>1600 × 1200 px</small><span id="document-layers"></span></div><div class="pc-document-cover"><canvas width="208" height="156" id="document-preview" aria-label="Pratinjau dokumen"></canvas></div><span class="pc-local-badge">${icon("CloudCheck", 13)} ${cloud ? "Draf lokal, simpan cloud manual" : "Draf disimpan di perangkat"}</span></div></aside>
- <div class="pc-tools"><div class="pc-tool-strip" role="group" aria-label="Alat gambar">${small("transform", "Seleksi dan transformasi (V)", "MousePointer2")}${tools.map(([ic, s, k], i) => small("tool:" + ic, s + " (" + k + ")", ic, [0, 5, 9, 10].includes(i) ? "pc-tool-group" : "")).join("")}${small("references", "Panel referensi", "Images", "pc-tool-group")}</div><button data-op="palette" data-tip="Warna aktif" id="swatch" aria-label="Pilih warna"></button>${editable ? small("reset", buyer ? "Hapus semua coretan" : "Reset kanvas", "Trash2", "pc-reset-dock") : ""}${small("panel", "Layer dan warna", "Layers", "pc-toggle")}</div>
+ <div class="pc-tools"><div class="pc-tool-strip" role="group" aria-label="Alat gambar">${small("transform", "Seleksi dan transformasi (V)", "MousePointer2")}${tools.map(([ic, s, k], i) => small("tool:" + ic, s + " (" + k + ")", ic, [0, 5, 9, 10].includes(i) ? "pc-tool-group" : "")).join("")}</div><button data-op="palette" data-tip="Warna aktif" id="swatch" aria-label="Pilih warna"></button>${editable ? small("reset", buyer ? "Hapus semua coretan" : "Reset kanvas", "Trash2", "pc-reset-dock") : ""}${small("panel", "Layer dan warna", "Layers", "pc-toggle")}</div>
  <div class="pc-space"><div class="pc-canvas-caption"><span>${icon("Square", 12)} ${html(title)}</span><small>${buyer ? "MASUKAN PEMBELI" : "1600 × 1200"}</small></div><div class="axis" hidden></div>${small("focus", "Keluar dari fokus", "Minimize", "pc-unfocus")}${compareSrc ? action("compare", "Bandingkan", "ArrowRight", "pc-compare") : ""}<canvas width="${W}" height="${H}" id="sheet" aria-label="Kanvas gambar"></canvas><div class="pc-welcome" ${showWelcome ? "" : "hidden"}><div class="pc-welcome-art" aria-hidden="true"><svg viewBox="0 0 240 115"><circle cx="111" cy="56" r="45" fill="#e3d9ff"/><path d="M27 90C61 92 43 16 94 33S154 95 196 50" fill="none" stroke="#6547e8" stroke-width="9" stroke-linecap="round"/><path d="m177 9 6 17 18 5-18 6-6 18-6-18-18-6 18-5Z" fill="#272332"/><circle cx="51" cy="26" r="5" fill="#eda476"/><path d="m196 91 17 9m-7-20 7 20-21 2" fill="none" stroke="#272332" stroke-width="2" stroke-linecap="round"/></svg></div><span>RUANG UNTUK IMAJINASIMU</span><h2>Setiap karya dimulai<br>dari <em>satu goresan.</em></h2><p>Ambil kuas, tulis ide, atau bawa gambarmu ke sini.</p><div class="pc-welcome-actions">${action("start-drawing", "Mulai menggambar", "Pencil", "primary")}${action("import", "Impor gambar", "ImagePlus", "outline")}</div><small><kbd>B</kbd> Kuas <kbd>T</kbd> Teks <kbd>V</kbd> Transformasi</small></div><div id="cursor"></div></div>
  <div class="pc-side" id="drawing-panel"><div class="pc-sidebar-head"><strong>${buyer ? "Masukan visual" : "Properti gambar"}</strong>${small("panel", "Tutup panel", "X")}</div>
  <div class="pc-inspector-heading"><b>Properti</b><span>DESAIN</span></div>
- <section class="pc-reference-entry"><div><b>Referensi gambar</b><small id="reference-count">Pisahkan acuan dari karya</small></div>${action("references", "Buka referensi", "Images", "outline")}</section>
  <section class="pc-active-tool"><div class="pc-active-tool-head"><span id="active-tool-icon"></span><div><small>ALAT AKTIF</small><strong id="active-tool-name"></strong></div><kbd id="active-tool-key" title="Pintasan keyboard untuk alat aktif"></kbd></div><div class="pc-preview-label"><span>Pratinjau goresan</span><span>Contoh alat</span></div><canvas width="440" height="148" id="tool-preview" aria-label="Pratinjau alat aktif"></canvas><p id="active-tool-description"></p><span class="pc-size-label">Ukuran cepat · piksel</span><div class="pc-size-presets" role="group" aria-label="Ukuran cepat">${[4, 12, 24, 64].map(n => `<button type="button" data-op="preset:${n}" aria-label="Ukuran ${n} piksel"><i style="--dab:${Math.min(14, n / 3 + 2)}px"></i>${n}</button>`).join("")}</div></section>
  <section class="pc-shape-settings" hidden><b>Bentuk</b><label>Tampilan<select id="shape-style" aria-label="Tampilan bentuk"><option value="stroke">Garis tepi</option><option value="fill">Isi penuh</option><option value="both">Isi dan garis tepi</option></select></label><p>Tahan Shift saat menyeret untuk menjaga proporsi. Warna mengikuti warna aktif.</p></section>
  <section class="pc-text-settings" hidden><b>Tipografi</b><p id="text-summary"></p>${action("edit-text", "Edit teks", "Type", "outline")}</section>
- <section class="pc-color"><div class="row"><b>Warna aktif</b><input type="text" maxlength="7" aria-label="Kode warna" id="hex"></div>
+ <section class="pc-color"><div class="row"><b>Warna aktif</b><input type="text" maxlength="7" aria-label="Kode warna" id="hex"></div><div class="pc-color-actions">${action("screen-color", "Ambil warna layar", "Pipette", "outline")}${small("copy-color", "Salin kode warna HEX", "Copy")}</div><small class="pc-screen-note" hidden></small>
  <canvas width="300" height="106" id="spectrum" aria-label="Saturasi dan terang"></canvas><input type="range" id="hue" min="0" max="359" aria-label="Hue">
  <label class="pc-palette-label">Palet<select id="studio-palette" aria-label="Palet warna">${Object.keys(studioPalettes).map(n => `<option>${n}</option>`).join("")}</select></label><div class="palette">${studioPalettes.Komisio.map((c) => `<button aria-label="Warna ${c}" data-tip="${c}" data-op="color:${c}" style="background:${c}"></button>`).join("")}</div></section>
  <section class="pc-layer-section"><div class="row"><b>Susunan layer</b><div class="pc-inline">${!buyer && editable ? small("import", "Impor PNG, JPG, atau WebP", "ImagePlus") + small("add", "Tambah layer", "Plus") : ""}</div></div>
@@ -581,7 +579,8 @@ async function init(root, route, arg, controller, source, project, integration) 
        "</div>"
      : ""
  }
- <p class="pc-layer-hint" id="layer-hint" role="status" hidden></p><div id="layers"></div>
+ <p class="pc-layer-hint" id="layer-hint" role="status" hidden></p><p class="pc-layer-hint" id="stack-hint" role="status" hidden></p><div id="layers"></div>
+ ${!buyer && editable ? action("draw-over", "Coret di atas gambar", "PencilLine", "outline pc-draw-over") : ""}
  ${!buyer && editable ? `<div class="pc-layer-actions">${small("up", "Naikkan", "ArrowUp")}${small("down", "Turunkan", "ArrowDown")}${small("copy", "Duplikat", "Copy")}${small("clear", "Bersihkan layer", "Eraser")}${small("remove", "Hapus layer", "Trash2")}</div><label class="pc-opacity">Opasitas<input type="range" id="alpha" aria-label="Opasitas layer" min="0" max="100"></label>` : ""}
  ${editable ? action("reset", buyer ? "Hapus semua coretan" : "Reset kanvas", "Trash2", "pc-reset-button") : ""}
  </section>
@@ -589,19 +588,19 @@ async function init(root, route, arg, controller, source, project, integration) 
  ${buyer ? "<p>" + (editable ? "Coret di atas pratinjau. Sisa revisi " + left + ". Gambar asli tetap aman." : meta.state === "review" ? "Kuota revisi habis." : "Belum ada review aktif.") + "</p>" : ""}
  ${overlay && editable ? action("accept", "Salin ke layer baru", "Copy", "text") : ""}
  ${!live && !personal ? '<a href="#bebas">Kanvas kosong →</a>' : ""}
- </section></div><aside class="pc-reference-panel" aria-label="Panel gambar referensi" hidden></aside></div>
+ </section></div></div>
  <div class="pc-foot"><span id="toolstatus"></span><button data-op="options" class="pc-foot-settings">Pengaturan pena</button><button data-op="shortcuts" class="pc-help">${icon("HelpCircle", 14)} Pintasan</button><span>${buyer ? "Pratinjau" : "1600 × 1200 px"} · ${live ? "Pesanan #" + order.id : cloud ? "Cloud" : "Lokal"}</span></div><input type="file" id="imagefile" hidden accept="image/png,image/jpeg,image/webp"><div class="pc-tooltip" id="pc-tool-tip" role="tooltip" hidden><span></span><kbd></kbd></div>
  </div>`;
   const sheet = $("#sheet"),
     spaceEl = $(".pc-space"),
     ctx = sheet.getContext("2d", { willReadFrequently: true });
   const active = () => layers[current];
-  const references = await referencePanel(root.querySelector(".pc-reference-panel"), {
-    root, host: spaceEl, signal,
-    load: () => storage(id + ":references"),
-    save: (value) => storage(id + ":references", value),
-  });
   if (signal.aborted) return;
+  for (const button of root.querySelectorAll('[data-op="screen-color"]')) button.disabled = !screenColorSupported;
+  for (const note of root.querySelectorAll('.pc-screen-note')) {
+    note.hidden = screenColorSupported;
+    note.textContent = "Pipet layar perlu browser yang mendukung, seperti Chrome/Edge desktop. Pipet kanvas tetap tersedia.";
+  }
   setupTooltips(root, signal);
   function dismissWelcome() {
     $(".pc-welcome").hidden = true;
@@ -764,6 +763,25 @@ async function init(root, route, arg, controller, source, project, integration) 
     }
     refreshTool();
   }
+  async function screenColor() {
+    if (!screenColorSupported || screenPicking) return;
+    screenPicking = true;
+    const buttons = [...root.querySelectorAll('[data-op="screen-color"]')];
+    buttons.forEach(button => { button.disabled = true; });
+    try {
+      // open() must run directly from the user's click, before any await.
+      const result = await new window.EyeDropper().open({ signal });
+      if (!signal.aborted && /^#[\da-f]{6}$/i.test(result.sRGBHex)) {
+        colorSet(result.sRGBHex);
+        notify("Warna layar " + result.sRGBHex.toUpperCase() + " siap dipakai.");
+      }
+    } catch (error) {
+      if (!signal.aborted) notify(error.name === "AbortError" ? "Pengambilan warna dibatalkan. Warna sebelumnya tetap dipakai." : "Pipet layar tidak dapat dibuka. Coba pipet kanvas.");
+    } finally {
+      screenPicking = false;
+      if (!signal.aborted) buttons.forEach(button => { button.disabled = false; });
+    }
+  }
   function list() {
     $("#layers").innerHTML =
       (overlay
@@ -822,6 +840,17 @@ async function init(root, route, arg, controller, source, project, integration) 
       layerHint.append(unlock);
     }
     layerHint.hidden = !layerHint.textContent;
+    const above = layers.slice(current + 1).filter(l => l.show && l.alpha > 0 && containsInk(l.c));
+    const stackHint = $("#stack-hint");
+    stackHint.hidden = buyer || !editable || !above.length;
+    stackHint.textContent = above.length
+      ? `Layer aktif berada di bawah ${above.length} layer bergambar. Coretan bisa tertutup. Pilih layer teratas atau gunakan Coret di atas gambar.`
+      : "";
+    const drawOver = root.querySelector('[data-op="draw-over"]');
+    if (drawOver) {
+      drawOver.disabled = layers.length >= 12;
+      drawOver.dataset.tip = layers.length >= 12 ? "Maksimal 12 layer. Pilih layer teratas yang bisa digambar." : "Buat layer kosong paling atas agar coretan terlihat dan gambar asli tetap utuh";
+    }
     $(".pc-text-settings").hidden = !(active().text && editable && !buyer);
     if (active().text) $("#text-summary").textContent = `${active().text.font} · ${active().text.size} px`;
     for (const k of ["undo", "redo"])
@@ -905,13 +934,14 @@ async function init(root, route, arg, controller, source, project, integration) 
     save();
   }
   function add(name, pic, properties = {}) {
-    if (layers.length >= 12) return notify("Maksimal 12 layer");
+    if (layers.length >= 12) { notify("Maksimal 12 layer"); return false; }
     dismissWelcome();
     checkpoint();
     layers.push({ ...layer(name, pic), ...properties });
     current = layers.length - 1;
     list();
     save();
+    return true;
   }
   function change(operation) {
     checkpoint();
@@ -1320,7 +1350,9 @@ async function init(root, route, arg, controller, source, project, integration) 
         c = canvas();
       c.getContext("2d").drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
       img.close();
-      if (!signal.aborted) add(file.name.slice(0, 70), c);
+      if (!signal.aborted) {
+        if (add(file.name.slice(0, 70), c)) notify("Gambar diimpor ke layer teratas. Untuk coretan terpisah, pilih Coret di atas gambar.");
+      }
     } catch (error) {
       if (!signal.aborted) notify(error.message === "Gambar maksimal 20 MB." ? error.message : "Gambar tidak dapat dibuka.");
     }
@@ -1554,11 +1586,23 @@ async function init(root, route, arg, controller, source, project, integration) 
     else location.hash = (buyer ? "kanvas" : "tinjau") + suffix;
   }
   async function run(code) {
-    if (busy || gesture || dialog.open) return;
+    if (busy || gesture || dialog.open || screenPicking) return;
     const [op, value] = code.split(":"),
       n = +value;
     if (op === "options") setup();
-    if (op === "references") references.toggle();
+    if (op === "screen-color") return screenColor();
+    if (op === "copy-color") {
+      try {
+        await navigator.clipboard.writeText(color.toUpperCase());
+        if (!signal.aborted) notify("Kode warna " + color.toUpperCase() + " disalin.");
+      } catch {
+        if (!signal.aborted) {
+          togglePanel(true, false);
+          $("#hex").focus(); $("#hex").select();
+          notify("Kode warna dipilih. Tekan Ctrl+C atau gunakan menu Salin.");
+        }
+      }
+    }
     if (op === "theme") { prefs.dark = !prefs.dark; applyPrefs(); }
     if (op === "start-drawing") { dismissWelcome(); select("Brush"); }
     if (op === "preset" && [4, 12, 24, 64].includes(n)) {
@@ -1762,6 +1806,13 @@ async function init(root, route, arg, controller, source, project, integration) 
       cancel.focus();
     }
     if (buyer) return;
+    if (op === "draw-over" && editable) {
+      if (layers.length >= 12) return notify("Maksimal 12 layer. Pilih layer teratas yang bisa digambar.");
+      add("Coretan di atas");
+      select("Brush");
+      togglePanel(false, false);
+      notify("Layer coretan paling atas siap. Gambar asli tetap utuh.");
+    }
     if (
       op === "submit" &&
       !layers.some(
@@ -1910,7 +1961,7 @@ async function init(root, route, arg, controller, source, project, integration) 
   });
   listen(window, "blur", () => (space = false));
   listen(window, "beforeunload", (e) => {
-    if (saved < serial || references.isSaving()) {
+    if (saved < serial) {
       e.preventDefault();
       e.returnValue = "";
     }

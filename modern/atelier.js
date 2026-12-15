@@ -63,7 +63,7 @@ export const toolDescriptions = {
   Star: "Satu aksen kecil untuk ide yang besar.",
   Type: "Klik kanvas, lalu tulis dengan gayamu sendiri.",
   PaintBucket: "Isi area berwarna serupa di layer aktif.",
-  Pipette: "Ambil warna langsung dari karyamu.",
+  Pipette: "Klik warna pada kanvas. Untuk area lain, gunakan Ambil warna layar di Properti warna.",
   Slash: "Seret dari satu titik ke titik lainnya.",
   Hand: "Geser ruang kerja. Scroll untuk mengatur zoom.",
 };

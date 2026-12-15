@@ -180,16 +180,48 @@ const evidence =
       assert.equal(image.alpha, format === "jpeg" ? 255 : 0);
       await page.locator("dialog [data-close]").click();
     }
-    // Image import adds a layer rather than replacing existing work.
+    // Opaque imports can be painted directly. A layer below them is occluded,
+    // so offer an explicit, non-destructive way to draw on top.
+    const importedFixture = await page.evaluate(() => {
+      const c = document.createElement("canvas"); c.width = c.height = 400;
+      const g = c.getContext("2d"); g.fillStyle = "white"; g.fillRect(0, 0, 400, 400);
+      g.fillStyle = "black"; g.fillRect(150, 120, 100, 80);
+      return c.toDataURL().split(",")[1];
+    });
     await page
       .locator("#imagefile")
-      .setInputFiles(path.join(evidence, "Kanvas bebas.png"));
+      .setInputFiles({ name: "gambar-putih.png", mimeType: "image/png", buffer: Buffer.from(importedFixture, "base64") });
     await saved();
     await page.waitForFunction(
       () => document.querySelectorAll("#layers .pc-layer").length === 3,
     );
+    assert.equal(await page.locator('[data-op="pick:2"]').getAttribute("aria-pressed"), "true");
+    const imported = await snapshot();
+    const centrePixel = () => page.locator("#sheet").evaluate(c => Array.from(c.getContext("2d").getImageData(800, 650, 1, 1).data));
+    assert.deepEqual(await centrePixel(), [255, 255, 255, 255]);
+    await color("#e03666");
+    await draw("Brush", 600, 650, 400, 0);
+    assert.notDeepEqual(await centrePixel(), [255, 255, 255, 255], "imported image must accept brush strokes");
+    await op("undo"); await saved();
+    assert((await snapshot()) === imported);
+    await op("pick:1");
+    assert(await page.locator("#stack-hint").isVisible());
+    await draw("Brush", 600, 650, 400, 0);
+    assert.deepEqual(await centrePixel(), [255, 255, 255, 255], "opaque image covers lower-layer strokes");
+    await op("draw-over"); await saved();
+    assert.equal(await page.locator("#layers .pc-layer").count(), 4);
+    assert.equal(await page.locator('[data-op="pick:3"]').getAttribute("aria-pressed"), "true");
+    assert(await page.locator("#stack-hint").isHidden());
+    await draw("Brush", 600, 650, 400, 0);
+    assert.notDeepEqual(await centrePixel(), [255, 255, 255, 255], "draw-over strokes must appear above imported image");
+    await op("eye:3");
+    assert((await snapshot()) === imported, "hiding annotation layer reveals original unmodified image");
+    await op("eye:3");
+    await op("undo"); await op("undo"); await op("undo");
+    assert((await snapshot()) === imported, "undo restores state before the hidden lower-layer stroke");
     await op("undo");
     await saved();
+    assert((await snapshot()) === edited, "undo import retains the previous drawing and editable text");
 
     // The archive retains editable text and older studios can still use its PNG.
     await op("devices");
@@ -310,7 +342,7 @@ const evidence =
     await freshMobile.screenshot({ path: path.join(evidence, "studio-welcome-mobile.png"), animations: "disabled" });
     await freshMobile.close();
     console.log(
-      "PASS: shapes, editable text, undo/redo, local restore, PNG/JPG/WebP, transparency, 2x export, image import, project roundtrip, transform, mobile layout, reset/cancel/undo/redo/persistence",
+      "PASS: shapes, editable text, undo/redo, local restore, PNG/JPG/WebP, transparency, 2x export, image import/direct painting, lower-layer occlusion and draw-over, original preservation, project roundtrip, transform, mobile layout, reset/cancel/undo/redo/persistence",
     );
   } finally {
     await browser.close();
