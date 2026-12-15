@@ -18,7 +18,7 @@ import {
 import { API, berkas, jalurBerkas, request } from "./api";
 import { ListingCard } from "./listing";
 import { PaymentMethods } from "./payment";
-import { Rating, Report, Reviews } from "./percakapan";
+import { Rating, Report, Reviews, Share } from "./percakapan";
 
 // ---------------------------------------------------------------------
 // Kode buatan kreator
@@ -257,6 +257,7 @@ function ProfileView({ artist, user }) {
         </section>
       )}
       <Reviews artist={artist} user={user} />
+      <Share jenis="artis" id={artist.id} title={artist.nama} />
       {user && !mine && (
         <Report
           jenis="PROFIL"

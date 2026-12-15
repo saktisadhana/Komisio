@@ -35,7 +35,7 @@ Komisio claims all three of these at once:
 - Deadlines:
   - **DP deadline:** once it passes, the artist may cancel the order.
   - **Review deadline:** once it passes, the artist may auto-approve. Both are checked when the button is clicked, so no order changes status on its own. A scheduled job only sends reminders before each deadline.
-  - **Target days per stage:** orders past it show as "Terlambat" (late).
+  - **Target days per stage:** orders past it show as "Terlambat" (late) while the artist is working. Orders waiting for the buyer's review don't count, and that waiting time is not charged to the artist when the buyer asks for a revision.
 - Estimated finish = queue position × average stage duration. When there's no history yet, it falls back to the package's target days.
 - The dashboard refreshes by polling. Its totals are calculated in the database using the same filters as the list page.
 

@@ -3,7 +3,6 @@
 // dijalankan di port lokal acak, lalu setiap permintaan diteruskan ke sana.
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import { waitUntil } from "@neon/functions";
 import { parseTriggerDelivery } from "@neon/functions/triggers";
 import { app } from "./app";
 import { kirimPengingat, kirimPush } from "./services/notifikasi";
@@ -19,7 +18,7 @@ const PER_SAMBUNGAN = ["connection", "content-length", "expect", "host", "keep-a
 
 export default {
   async fetch(request: Request): Promise<Response> {
-    const { pathname, search } = new URL(request.url);
+    const { pathname, search, host } = new URL(request.url);
     // Dipanggil jadwal di neon.ts. Neon membuang header x-neon-* dari pengunjung, jadi hanya jadwal yang lolos.
     if (pathname === "/tugas/pengingat") {
       if (!(await parseTriggerDelivery(request)).ok) return new Response(null, { status: 401 });
@@ -28,6 +27,7 @@ export default {
     }
     const headers = new Headers(request.headers);
     for (const nama of PER_SAMBUNGAN) headers.delete(nama);
+    headers.set("x-komisio-asal", "https://" + host); // alamat publik server, untuk gambar di tautan bagikan
     const hasil = await fetch((await asal) + pathname + search, {
       method: request.method,
       headers,
@@ -36,7 +36,9 @@ export default {
       redirect: "manual",
       signal: request.signal,
     } as RequestInit);
-    waitUntil(kirimPush().catch((err) => console.error("Push gagal:", err)));
+    // Sebelum menjawab, bukan lewat waitUntil: Neon kadang membekukan server begitu jawaban terkirim,
+    // dan push yang sedang jalan ikut hilang. Tanpa notifikasi baru, ini langsung selesai.
+    await kirimPush().catch((err) => console.error("Push gagal:", err));
     return hasil;
   },
 };

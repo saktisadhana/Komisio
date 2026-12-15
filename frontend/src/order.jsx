@@ -107,7 +107,7 @@ function OrderContent({ order, user, reload }) {
       ? dpOf(Number(order.totalHarga), order.persenDPSaatPesan)
       : Math.max(0, Number(order.totalHarga) - paid);
   const overdue =
-    ["DIKERJAKAN", "MENUNGGU_REVIEW"].includes(status) &&
+    status === "DIKERJAKAN" &&
     order.tahapDimulaiPada &&
     Date.now() - new Date(order.tahapDimulaiPada).getTime() >
       order.targetHariSaatPesan * 86400000;

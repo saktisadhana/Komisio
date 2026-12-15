@@ -215,6 +215,7 @@ Rekap dihitung di database (`groupBy` / `count`) dari **seluruh** data yang meme
 | POST | `/gambar` | ARTIS | multipart `publik`, maksimal 8 gambar. Mengembalikan nama file |
 | GET | `/berkas/:nama` | publik | Gambar publik |
 | GET | `/profil/:id` | publik | Profil dan listing artis |
+| GET | `/bagikan/:jenis/:id` | publik | `jenis`: `listing` atau `artis`. Halaman HTML kecil untuk pratinjau WhatsApp, lalu pindah ke situs |
 | PUT | `/profil` | ARTIS | Simpan profil sendiri |
 | GET/POST/DELETE | `/metode-bayar`, `/metode-bayar/:id` | ARTIS | QRIS, rekening, atau e-wallet milik sendiri |
 
@@ -267,4 +268,4 @@ Status keempat pertanyaan awal berdasarkan kode saat ini. Tandai "disepakati" se
 1. **Persen DP**: per listing (`Paket.persenDP`), disalin ke `Order.persenDPSaatPesan` saat memesan.
 2. **`judul` pesanan**: wajib.
 3. **Hapus pesanan**: tidak ada hapus permanen. `DELETE /orders/:id` membatalkan pengajuan (status `DIBATALKAN`), riwayat dan log tetap ada.
-4. **`MENUNGGU_REVIEW` dihitung Terlambat?** Ya. Dashboard (`services/monitoring.ts`) menghitung `DIKERJAKAN` dan `MENUNGGU_REVIEW` yang `tahapDimulaiPada` sudah lewat `targetHariSaatPesan`. Ini berbeda dari usulan awal (tidak dihitung), jadi perlu dikonfirmasi kelompok.
+4. **`MENUNGGU_REVIEW` dihitung Terlambat?** Tidak, karena yang ditunggu adalah pembeli. Dashboard (`services/monitoring.ts`) hanya menghitung `DIKERJAKAN` yang `tahapDimulaiPada` sudah lewat `targetHariSaatPesan`. Saat pembeli meminta revisi, `tahapDimulaiPada` digeser maju sebanyak lama WIP menunggu tinjauan, jadi waktu tunggu itu tidak dibebankan ke artis.

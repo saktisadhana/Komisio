@@ -19,6 +19,8 @@ export default defineConfig({
         MIDTRANS_PRODUCTION: { value: process.env.MIDTRANS_PRODUCTION, required: false },
         VAPID_PUBLIC_KEY: { value: process.env.VAPID_PUBLIC_KEY, required: false },
         VAPID_PRIVATE_KEY: { value: process.env.VAPID_PRIVATE_KEY, required: false },
+        BREVO_API_KEY: { value: process.env.BREVO_API_KEY, required: false },
+        EMAIL_PENGIRIM: { value: process.env.EMAIL_PENGIRIM, required: false },
       },
     },
   },

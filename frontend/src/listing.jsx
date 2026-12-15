@@ -20,7 +20,7 @@ import {
   useTitle,
 } from "./ui";
 import { berkas, request, rupiah } from "./api";
-import { Rating, Report } from "./percakapan";
+import { Rating, Report, Share } from "./percakapan";
 
 const STAGES = 4; // sketsa, lineart, pewarnaan, final
 export const dpOf = (total, percent) => Math.round((total * percent) / 100);
@@ -265,6 +265,7 @@ function ListingContent({ listing, user }) {
             <p className="preserve-lines">{artis.profil.ketentuan}</p>
           </section>
         )}
+        <Share jenis="listing" id={listing.id} title={listing.nama} />
         {user && !mine && (
           <Report
             jenis="LISTING"

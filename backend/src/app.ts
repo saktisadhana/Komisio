@@ -33,8 +33,8 @@ app.use("/api", router);
 const frontend = fileURLToPath(new URL("../../frontend/dist/", import.meta.url));
 const index = path.join(frontend, "index.html");
 app.use(express.static(frontend, { index: false }));
-// Semua alamat selain /api dilayani React Router, termasuk halaman 404-nya.
-app.get(/^\/(?!api(\/|$)).*/, (_req, res, next) => {
+// Semua alamat selain /api dan /uploads dilayani React Router, termasuk halaman 404-nya.
+app.get(/^\/(?!(api|uploads)(\/|$)).*/, (_req, res, next) => {
   if (!existsSync(index)) return next();
   res.sendFile(index);
 });

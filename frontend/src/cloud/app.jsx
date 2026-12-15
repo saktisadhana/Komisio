@@ -6,7 +6,7 @@ import { CloudCheck, Compass, FolderOpen, LogOut, PenLine, ShoppingBag } from "l
 import { Brand, Notice } from "../ui";
 import { auth, canUseLibrary, displayError } from "./firebase-client";
 import { CloudAccess, Verification } from "./access";
-import { keluarAkun, samakanSesi } from "../sesi";
+import { keluarAkun, samakanSesi, tukarSesi } from "../sesi";
 import "../../../modern/style.css";
 import "../../../modern/paint.css";
 import "../styles.css";
@@ -18,7 +18,7 @@ const CloudStudio = lazy(() => import("./cloud-studio"));
 // Di deploy marketplace, studio cloud berada di /awan/ dan marketplace di /.
 const withMarketplace = import.meta.env.BASE_URL !== "/";
 
-function Shell({ user }) {
+function Shell({ user, tutup }) {
   const { pathname } = useLocation();
   const [error, setError] = useState(null);
   useEffect(() => {
@@ -43,7 +43,7 @@ function Shell({ user }) {
       </div>
     </div></header>
     <div id="page-content" tabIndex={-1}>
-      {error && <div className="wrap"><Notice error={error}/></div>}
+      {(error || tutup) && <div className="wrap"><Notice error={error || tutup}/></div>}
       <Outlet/>
     </div>
     <footer>Komisio · Proyek Akhir Pemrograman Web</footer>
@@ -67,9 +67,16 @@ function Home({ user }) {
 
 function App() {
   const [state, setState] = useState({ ready: false, user: null });
+  const [tutup, setTutup] = useState(null);
   useEffect(() => onAuthStateChanged(auth, (user) => {
     samakanSesi(user);
     setState({ ready: true, user });
+    // Akun yang ditutup admin marketplace juga tidak memakai studio cloud.
+    // Galat lain dibiarkan supaya studio tetap jalan saat server marketplace tidak terjangkau.
+    if (withMarketplace && user?.emailVerified)
+      tukarSesi(user).catch((error) => {
+        if (error.status === 403) keluarAkun().then(() => setTutup(error));
+      });
   }), []);
   async function verify() {
     const user = auth.currentUser;
@@ -91,7 +98,7 @@ function App() {
       <Routes>
         <Route path="/studio" element={<CloudStudio guest key="guest"/>}/>
         <Route path="/gambar/:slot/studio" element={secure(<CloudStudio user={user} key={user?.uid}/>)}/>
-        <Route element={<Shell user={user}/>}>
+        <Route element={<Shell user={user} tutup={user ? null : tutup}/>}>
           <Route index element={<Home user={user}/>}/>
           <Route path="/masuk" element={ready ? <CloudAccess user={user} verify={verify} key="login"/> : <p className="pc-loading" role="status">Memeriksa akun…</p>}/>
           <Route path="/daftar" element={ready ? <CloudAccess user={user} verify={verify} key="register"/> : <p className="pc-loading" role="status">Memeriksa akun…</p>}/>

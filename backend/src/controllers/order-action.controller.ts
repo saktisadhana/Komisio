@@ -287,10 +287,11 @@ export const mintaRevisi: RequestHandler = async (req, res) => {
         png.readUInt32BE(16) > 2048 || png.readUInt32BE(20) > 2048)
       throw new HttpError(400, "Layer masukan harus berupa PNG maksimal 2048 × 2048.");
   }
+  const sekarang = new Date();
   await prisma.$transaction(async (tx) => {
     const r = await tx.progressUpdate.updateMany({
       where: { id: wip.id, keputusan: "MENUNGGU" },
-      data: { keputusan: "REVISI", catatanBuyer: catatanBuyer.trim(), gambarRevisiPath: overlay ? pathDb(overlay) : null, diputuskanPada: new Date() },
+      data: { keputusan: "REVISI", catatanBuyer: catatanBuyer.trim(), gambarRevisiPath: overlay ? pathDb(overlay) : null, diputuskanPada: sekarang },
     });
     if (r.count === 0) throw new HttpError(409, "WIP ini sudah diputuskan sebelumnya");
 
@@ -298,7 +299,12 @@ export const mintaRevisi: RequestHandler = async (req, res) => {
       tx,
       id,
       { status: "MENUNGGU_REVIEW", tahap: order.tahap },
-      { status: "DIKERJAKAN", batasReview: null },
+      {
+        status: "DIKERJAKAN",
+        batasReview: null,
+        // Selama WIP ditinjau, waktu artis tidak berjalan: awal tahap digeser sebanyak waktu tunggunya.
+        tahapDimulaiPada: order.tahapDimulaiPada && new Date(+order.tahapDimulaiPada + (+sekarang - +wip.createdAt)),
+      },
     );
     await catatLog(tx, {
       orderId: id,

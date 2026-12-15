@@ -78,7 +78,7 @@ Selalu pakai `--config firebase.marketplace.json`. Deploy dengan `firebase.json`
 
 Production dimulai kosong. Artis pertama mendaftar, lalu membuat gaya gambar di **Listing → Gaya gambar** sebelum membuat listing.
 
-Untuk demo kelas, isi dengan data contoh. Seed hanya mau berjalan di production selama belum ada akun, dan butuh kata sandi sendiri karena kata sandi bawaan tertulis di README publik. Dari folder `backend`:
+Untuk demo kelas, isi dengan data contoh. Di production, seed tidak menghapus apa pun: akun yang sudah mendaftar tetap ada, dan seed menolak berjalan kalau sudah ada listing, pesanan, atau gaya gambar. Nama akunnya diberi tanda "(contoh)". Kata sandinya harus diisi sendiri karena kata sandi bawaan tertulis di README publik. Situs live sudah diisi pada 15 Desember 2026, dan kata sandinya ada di `backend/.env.production` (`SEED_PASSWORD`). Dari folder `backend`:
 
 ```powershell
 $env:SEED_PASSWORD = Read-Host "Kata sandi akun demo"
@@ -100,6 +100,30 @@ Tanpa kunci Midtrans, pembeli hanya melihat transfer langsung ke artis. Mode sim
 2. Di dashboard Midtrans, isi Payment Notification URL dengan `<VITE_API>/api/pembayaran/notifikasi`. Nilai `VITE_API` ada di `frontend/.env.marketplace`.
 3. Bayar satu pesanan lewat [simulator Midtrans](https://simulator.sandbox.midtrans.com/v2/qris/index). Setelah QRIS, VA, dan tagihan kedaluwarsa terbukti benar, isi kunci production dan `MIDTRANS_PRODUCTION=true` di `backend/.env.production`, lalu deploy ke production.
 
+## Demo QRIS untuk presentasi
+
+Situs lokal memakai server `dev` (Midtrans sandbox, uang bohongan). Butuh internet. Dari folder `frontend`:
+
+```powershell
+npm run demo
+```
+
+Browser membuka `http://localhost:5199/masuk`. Kata sandi semua akun: `password123`.
+
+1. Masuk sebagai artis `rina@komisio.test`, buka pesanan #1, lalu klik **Terima pesanan**. Keluar.
+2. Masuk sebagai pembeli `andi@komisio.test`, buka pesanan #1, pilih **QRIS**, lalu klik **Bayar**.
+3. Klik kanan kode QR, pilih **Salin alamat gambar** (Copy image address).
+4. Buka [simulator QRIS](https://simulator.sandbox.midtrans.com/v2/qris/index), tempel alamatnya, klik **Scan QR**, lalu **Pay**.
+5. Kembali ke Komisio. Status berubah menjadi **Dikerjakan** dalam beberapa detik.
+
+Jangan pindai QR ini dengan aplikasi bank atau dompet digital sungguhan.
+
+Untuk mengulang demo, kembalikan data `dev` ke kondisi awal. Semua pesanan di `dev` terhapus; production tidak tersentuh. Dari folder `backend`:
+
+```powershell
+npm run db:seed
+```
+
 ## Uji terhadap server Neon
 
 Pakai `dev`, bukan production, karena uji ini membuat pesanan. Build dengan `VITE_API` berisi alamat server `dev`, jalankan `vite preview` di salah satu alamat dalam `FRONTEND_URL`, lalu:
@@ -115,11 +139,21 @@ $env:KOMISIO_URL = "http://localhost:5199"; $env:KOMISIO_API = "<alamat server d
 - Kunjungan pertama setelah lama sepi lebih lambat karena server dan database menyala dari nol.
 - Batas 10 kali salah kata sandi per 15 menit dihitung per email dan per instance server.
 - Batas itu hanya untuk akun contoh `@komisio.test`. Pendaftaran, salah sandi, dan email verifikasi akun lain dibatasi Firebase. Email wajib terverifikasi sebelum akun marketplace dibuat. [Batas Firebase Authentication](https://firebase.google.com/docs/auth/limits)
-- Notifikasi perangkat di iPhone hanya jalan setelah Komisio ditambahkan ke Layar Utama. Notifikasi lewat email belum ada.
+- Notifikasi perangkat di iPhone hanya jalan setelah Komisio ditambahkan ke Layar Utama.
 - Pengingat bisa terlambat sampai 3 jam, karena jadwalnya 3 jam sekali.
-- Pratinjau tautan di WhatsApp sama untuk semua halaman. Pratinjau per listing butuh halaman yang dibuat server, sedangkan Hosting gratis hanya menyajikan berkas tetap.
-- Menutup akun di `/admin` menutup marketplace. Studio cloud tetap terbuka sampai akunnya dinonaktifkan juga di Firebase Console.
+- Tombol **Bagikan** menyalin alamat server API, bukan `komisio-its.web.app`, supaya WhatsApp menampilkan judul dan gambar listing. Alamat yang disalin dari bilah browser tetap memakai pratinjau umum.
+- Menutup akun di `/admin` juga mengeluarkannya dari studio cloud saat studio dibuka. Pemeriksaannya di browser. Untuk memblokir akses sepenuhnya, nonaktifkan juga akunnya di Firebase Console.
+
+## Notifikasi email
+
+Email mati selama `BREVO_API_KEY` dan `EMAIL_PENGIRIM` kosong. Cara menyalakan:
+
+1. Buat akun gratis di [Brevo](https://www.brevo.com). Jatahnya 300 email per hari.
+2. Verifikasi alamat pengirim di Brevo, lalu buat API key.
+3. Isi keduanya di `backend/.env.production`, lalu deploy ke production.
+
+Pesan percakapan tidak dikirim lewat email supaya jatah harian tidak habis. Akun contoh `@komisio.test` juga dilewati.
 
 ## Kontak bisnis
 
-Halaman `/kontak` membaca `VITE_KONTAK_*` dari `frontend/.env.marketplace`. Isinya tampil untuk umum. Build situs live berhenti kalau nama atau email masih kosong. Teks syarat dan pengembalian dana ada di `frontend/src/info.jsx`; perbarui tanggal `DIPERBARUI` setiap kali isinya berubah.
+Halaman `/kontak` membaca `VITE_KONTAK_*` dari `frontend/.env.marketplace.local`. File itu tidak ikut ke repo; salin sendiri di komputer yang dipakai deploy. Isinya tampil untuk umum. Build situs live berhenti kalau nama atau email masih kosong. Teks syarat dan pengembalian dana ada di `frontend/src/info.jsx`; perbarui tanggal `DIPERBARUI` setiap kali isinya berubah.

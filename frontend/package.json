@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "demo": "vite --mode demo --port 5199 --strictPort --open /masuk",
     "dev:firebase": "vite --mode firebase",
     "build": "vite build",
     "build:firebase": "vite build --mode firebase --outDir dist-firebase",

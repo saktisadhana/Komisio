@@ -92,6 +92,47 @@ listingRouter.get("/listings/:id", async (req, res) => {
 });
 
 // ---------------------------------------------------------------------
+// Tautan bagikan. WhatsApp dan sejenisnya tidak menjalankan JavaScript, jadi judul dan gambar
+// tiap listing harus sudah ada di HTML. Pengunjung biasa langsung dipindahkan ke situs.
+// ---------------------------------------------------------------------
+const aman = (teks: string) => teks.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+listingRouter.get("/bagikan/:jenis/:id", async (req, res) => {
+  const id = parseId(req.params.id);
+  const situs = (process.env.FRONTEND_URL ?? "http://localhost:5173").split(",")[0];
+  let judul = "Komisio: pesan gambar dari ilustrator";
+  let isi = "Bandingkan harga, waktu, dan jatah revisi sebelum memesan.";
+  let gambar: string | null | undefined;
+  let tujuan = situs;
+  if (req.params.jenis === "listing") {
+    const l = await prisma.paket.findUnique({ where: { id, terbit: true }, include: { artis: { select: { nama: true } } } });
+    tujuan += "/listing/" + id;
+    if (l) {
+      judul = `${l.nama} oleh ${l.artis.nama}`;
+      isi = `Rp${Number(l.harga).toLocaleString("id-ID")}. ${l.deskripsi}`;
+      gambar = (l.gambar as string[])[0];
+    }
+  } else if (req.params.jenis === "artis") {
+    const a = await prisma.user.findUnique({ where: { id, role: "ARTIS", ditutupPada: null }, select: { nama: true, profil: { select: { bio: true, avatar: true, banner: true } } } });
+    tujuan += "/artis/" + id;
+    if (a) {
+      judul = `${a.nama} di Komisio`;
+      isi = a.profil?.bio || isi;
+      gambar = a.profil?.banner ?? a.profil?.avatar;
+    }
+  } else throw new HttpError(404, "Tautan tidak ditemukan");
+  isi = isi.replace(/\s+/g, " ").slice(0, 200);
+  const asal = req.get("x-komisio-asal") ?? `${req.protocol}://${req.get("host")}`; // diisi function.ts di Neon
+  const foto = gambar ? `${asal}/api/berkas/${gambar.split("/").pop()}` : situs + "/og.jpg";
+  const meta = { "og:site_name": "Komisio", "og:type": "website", "og:locale": "id_ID", "og:title": judul, "og:description": isi, "og:image": foto, "og:image:alt": judul };
+  res.set("Cache-Control", "public, max-age=300").type("html").send(`<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><title>${aman(judul)}</title>
+<meta name="description" content="${aman(isi)}"><meta name="twitter:card" content="summary_large_image"><meta name="robots" content="noindex">
+${Object.entries(meta).map(([k, v]) => `<meta property="${k}" content="${aman(v)}">`).join("\n")}
+<script>location.replace(${JSON.stringify(tujuan)})</script></head>
+<body><a href="${aman(tujuan)}">Buka di Komisio</a></body></html>`);
+});
+
+// ---------------------------------------------------------------------
 // Gambar publik
 // ---------------------------------------------------------------------
 listingRouter.post("/gambar", ...ARTIS, upload.array("publik", 8), async (req, res) => {

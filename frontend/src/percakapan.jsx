@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { Flag, Send, Star } from "lucide-react";
+import { Flag, Send, Share2, Star } from "lucide-react";
 import { ApiState, Confirm, Field, Notice, useApi } from "./ui";
-import { date, request } from "./api";
+import { API, date, request } from "./api";
 import { segarkanNotifikasi } from "./notifikasi";
 
 /** Gulir ke bagian yang disebut di alamat (#percakapan, #ulasan) setelah isinya dimuat. */
@@ -271,6 +271,25 @@ export function Reviews({ artist, user }) {
         ))}
       </ul>
     </section>
+  );
+}
+
+/** Tautan bagikan dilayani server API supaya WhatsApp menampilkan judul dan gambar listing atau profil. */
+export function Share({ jenis, id, title }) {
+  const [tersalin, setTersalin] = useState(false);
+  const url = (API || location.origin) + `/api/bagikan/${jenis}/${id}`;
+  async function bagikan() {
+    if (navigator.share)
+      return navigator.share({ title, url }).catch(() => {}); // dibatalkan pengguna
+    await navigator.clipboard.writeText(url);
+    setTersalin(true);
+    setTimeout(() => setTersalin(false), 3000);
+  }
+  return (
+    <button type="button" className="text report-link" onClick={bagikan}>
+      <Share2 size={15} />
+      <span aria-live="polite">{tersalin ? "Tautan tersalin" : "Bagikan"}</span>
+    </button>
   );
 }
 

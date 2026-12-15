@@ -1,4 +1,4 @@
-// Uji login Firebase, admin, percakapan, ulasan, laporan, dan notifikasi.
+// Uji Terlambat, login Firebase, admin, percakapan, ulasan, laporan, dan notifikasi.
 // Jalankan di database demo yang baru di-seed:
 //   DATABASE_URL=... JWT_SECRET=... npx tsx check-akun.ts
 import assert from "node:assert/strict";
@@ -18,9 +18,21 @@ const palsu = pasangan();
 const sertifikat = createServer((_req, res) => res.setHeader("cache-control", "max-age=60").end(JSON.stringify({ k1: asli.publicKey })));
 process.env.FIREBASE_CERT_URL = await buka(sertifikat);
 process.env.VAPID_PUBLIC_KEY = process.env.VAPID_PRIVATE_KEY = "";
+// Pengganti layanan email Brevo
+const email: { to: { email: string }[]; subject: string; textContent: string }[] = [];
+const brevo = createServer(async (req, res) => {
+  let isi = "";
+  for await (const potong of req) isi += potong;
+  email.push(JSON.parse(isi));
+  res.statusCode = 201;
+  res.end("{}");
+});
+process.env.BREVO_URL = await buka(brevo);
+process.env.BREVO_API_KEY = "uji";
+process.env.EMAIL_PENGIRIM = "komisio@contoh.test";
 const { app } = await import("./src/app");
 const { prisma } = await import("./src/lib/prisma");
-const { alamatPushSah, kirimPengingat } = await import("./src/services/notifikasi");
+const { alamatPushSah, beriTahu, kirimPengingat, kirimPush } = await import("./src/services/notifikasi");
 const server = createServer(app);
 const base = (await buka(server)) + "/api/";
 
@@ -41,6 +53,11 @@ function idToken(klaim: object, { kunci = asli.privateKey, aud = PROYEK, iss = "
 const login = async (nama: string) => (await api("", "auth/login", { email: nama + "@komisio.test", password: "password123" })).data.token as string;
 
 try {
+  // --- Terlambat hanya dihitung saat artis yang harus bekerja ---
+  // Seed: "Couple art" (Rina) dan "Pin-up poster" (Bima) juga lewat target, tetapi sedang menunggu pembeli.
+  for (const nama of ["rina", "bima"])
+    assert.equal((await api(await login(nama), "dashboard")).data.terlambat, 1, "Terlambat milik " + nama);
+
   // --- Token palsu ditolak ---
   const budi = { sub: "uid-budi", email: "Budi@contoh.test", name: "Budi" };
   for (const token of [
@@ -178,9 +195,43 @@ try {
   for (const url of ["http://fcm.googleapis.com/x", "https://fcm.googleapis.com.jahat.test/x", "https://jahat.test/fcm.googleapis.com", "https://127.0.0.1/x", "https://fcm.googleapis.com:8443/x", "https://a@fcm.googleapis.com/x", "", null])
     assert(!alamatPushSah(url), String(url));
 
-  console.log("LULUS: akun, admin, percakapan, ulasan, laporan, notifikasi");
+  // --- Waktu tunggu pembeli tidak dibebankan ke artis ---
+  // Seed "Pin-up poster": tahap mulai 7,5 hari lalu, WIP dikirim 4 hari lalu. Waktu kerja artis 3,5 hari.
+  const poster = await prisma.order.findFirstOrThrow({ where: { judul: "Pin-up poster" } });
+  await api(await login("sari"), `orders/${poster.id}/revise`, { catatanBuyer: "Lampunya lebih hangat." });
+  const { tahapDimulaiPada } = await prisma.order.findUniqueOrThrow({ where: { id: poster.id } });
+  assert.equal(((Date.now() - +tahapDimulaiPada!) / 86400000).toFixed(1), "3.5");
+
+  // --- Tautan bagikan: judul dan gambar ada di HTML, teks artis tidak bisa menyisipkan kode ---
+  const paket = await prisma.paket.findFirstOrThrow({ where: { terbit: true } });
+  await prisma.paket.update({ where: { id: paket.id }, data: { nama: `"><script>alert(1)</script>` } });
+  const html = await (await fetch(base + "bagikan/listing/" + paket.id)).text();
+  assert(html.includes('property="og:image" content="' + base + "berkas/") && html.includes("/listing/" + paket.id));
+  assert(!html.includes("<script>alert"));
+  await prisma.paket.update({ where: { id: paket.id }, data: { nama: paket.nama } });
+  assert((await (await fetch(base + "bagikan/listing/999999")).text()).includes("/og.jpg"));
+  await api("", "bagikan/lain/1", undefined, 404);
+
+  // --- Email: hanya kabar penting, tidak ke akun contoh ---
+  const citra = await prisma.user.create({ data: { nama: "Citra", email: "citra@contoh.test", role: "BUYER" } });
+  const contoh = await prisma.user.findUniqueOrThrow({ where: { email: "andi@komisio.test" } });
+  email.length = 0;
+  await beriTahu(prisma, [
+    { userId: citra.id, judul: "DP terverifikasi", isi: "Mulai dari sketsa.", tautan: "/orders/1" },
+    { userId: citra.id, judul: "Pesan dari Rina", isi: "Halo", tautan: "/orders/1", kunci: "pesan-uji-" + citra.id },
+    { userId: contoh.id, judul: "DP terverifikasi", isi: "Mulai dari sketsa.", tautan: "/orders/1" },
+  ]);
+  await kirimPush();
+  await kirimPush();
+  const untukCitra = email.filter((e) => e.to[0].email === citra.email);
+  assert.deepEqual(untukCitra.map((e) => e.subject), ["DP terverifikasi"]);
+  assert(untukCitra[0].textContent.includes("/orders/1"));
+  assert(!email.some((e) => e.to[0].email.endsWith("@komisio.test")));
+
+  console.log("LULUS: Terlambat, akun, admin, percakapan, ulasan, laporan, notifikasi, jeda revisi, tautan bagikan, email");
 } finally {
   server.close();
   sertifikat.close();
+  brevo.close();
   await prisma.$disconnect();
 }

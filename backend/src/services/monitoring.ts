@@ -94,9 +94,10 @@ export async function monitor(
     ),
     terverifikasi: Number(earnings._sum.nominal ?? 0) - Number(refunds._sum.nominal ?? 0),
     slot: artist ? artistSlot : null,
+    // MENUNGGU_REVIEW tidak dihitung: yang ditunggu pembeli, bukan artis. Label di order.jsx memakai aturan yang sama.
     terlambat: rows.filter(
       (order) =>
-        (order.status === "DIKERJAKAN" || order.status === "MENUNGGU_REVIEW") &&
+        order.status === "DIKERJAKAN" &&
         order.tahapDimulaiPada &&
         now - +order.tahapDimulaiPada > order.targetHariSaatPesan * DAY,
     ).length,

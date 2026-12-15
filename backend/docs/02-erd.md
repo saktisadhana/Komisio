@@ -236,7 +236,7 @@ Keterangan: `PK` = primary key, `FK` = foreign key, `UK` = unique.
 | `nomorReferensi` unik | Satu bukti transfer tidak bisa dipakai untuk dua pembayaran; database langsung menolak (error Prisma `P2002`). |
 | Primary key OrderAddOn = `(orderId, addOnId)` | Satu add-on hanya bisa muncul sekali per pesanan; jumlahnya diatur lewat kolom `jumlah`. |
 | `onDelete: Cascade` pada tabel detail pesanan | Kalau sebuah Order dihapus, OrderAddOn, ProgressUpdate, Pembayaran, dan LogAktivitas miliknya ikut terhapus. |
-| `tahapDimulaiPada` di Order | Untuk mengecek **Terlambat**: `now − tahapDimulaiPada > targetHariPerTahap`. |
+| `tahapDimulaiPada` di Order | Untuk mengecek **Terlambat**: status `DIKERJAKAN` dan `now − tahapDimulaiPada > targetHariSaatPesan`. `MENUNGGU_REVIEW` tidak dihitung. Saat pembeli meminta revisi, nilainya digeser maju sebanyak lama WIP menunggu tinjauan, jadi waktu tunggu itu tidak dibebankan ke artis. |
 | `diputuskanPada` (ProgressUpdate) dan `diverifikasiPada` (Pembayaran) | Untuk menghitung **rata-rata lama setiap tahap** di dashboard. |
 | Listing memakai tabel `Paket` | Listing adalah paket yang ditampilkan ke publik. Satu tabel menghindari harga ganda yang bisa berbeda. |
 | `pertanyaan` dan `jawaban` berupa JSON | Selalu dibaca utuh bersama listing atau pesanannya dan tidak pernah difilter. Pertanyaan disalin ke pesanan agar brief lama tetap terbaca. |

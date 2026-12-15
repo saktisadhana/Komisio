@@ -196,10 +196,12 @@ document.querySelectorAll(".stiker").forEach((s) => {
 });
 
 async function main() {
-  // Seed menghapus semua data. Di branch production, hanya boleh saat masih kosong dan dengan sandi sendiri.
-  if (process.env.NEON_BRANCH === "production" && (!process.env.SEED_PASSWORD || (await prisma.user.count())))
-    throw new Error("Seed dibatalkan: production sudah berisi akun, atau SEED_PASSWORD belum diisi.");
-  await bersihkan();
+  // Di production tidak ada yang dihapus: hanya boleh saat belum ada listing atau pesanan, dan dengan sandi sendiri.
+  // Akun sungguhan yang sudah mendaftar tetap utuh.
+  const live = process.env.NEON_BRANCH === "production";
+  if (live && (!process.env.SEED_PASSWORD || (await prisma.paket.count()) || (await prisma.order.count()) || (await prisma.kategori.count())))
+    throw new Error("Seed dibatalkan: production sudah berisi listing, pesanan, atau gaya, atau SEED_PASSWORD belum diisi.");
+  if (!live) await bersihkan();
   const hash = await bcrypt.hash(process.env.SEED_PASSWORD || "password123", 10);
 
   // ---------- 1. Kategori ----------
@@ -614,6 +616,11 @@ async function main() {
         { orderId: ditinjau.id, pengirimId: ditinjau.artisId, isi: "Boleh. Aku gelapkan di tahap pewarnaan, ya.", createdAt: hariLalu(1.1) },
       ],
     });
+
+  // Di situs publik, pengunjung harus tahu listing dan ulasan ini contoh.
+  if (live)
+    for (const u of users.filter((u) => u.email.endsWith("@komisio.test")))
+      await prisma.user.update({ where: { id: u.id }, data: { nama: u.nama + " (contoh)" } });
 
   const ringkas = await prisma.order.groupBy({ by: ["status"], _count: { _all: true }, orderBy: { status: "asc" } });
   console.log("Seed selesai. Jumlah pesanan per status:");

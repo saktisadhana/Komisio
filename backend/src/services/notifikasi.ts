@@ -128,9 +128,42 @@ export function alamatPushSah(endpoint: unknown): endpoint is string {
   return url.protocol === "https:" && !url.port && !url.username && LAYANAN_PUSH.test(url.hostname);
 }
 
-/** Kirim semua notifikasi yang belum diteruskan ke perangkat. Aman dipanggil bersamaan. */
+// ---------------------------------------------------------------------
+// Email lewat Brevo (paket gratis 300 per hari). Mati selama BREVO_API_KEY atau EMAIL_PENGIRIM kosong.
+// Pesan percakapan tidak ikut dikirim supaya jatah harian tidak habis.
+// ---------------------------------------------------------------------
+const { BREVO_API_KEY, EMAIL_PENGIRIM } = process.env;
+async function kirimEmail(baris: { userId: number; judul: string; isi: string; tautan: string; kunci: string | null }[]) {
+  const penting = baris.filter((n) => !n.kunci?.startsWith("pesan-"));
+  if (!BREVO_API_KEY || !EMAIL_PENGIRIM || !penting.length) return;
+  const situs = (process.env.FRONTEND_URL ?? "http://localhost:5173").split(",")[0];
+  const users = await prisma.user.findMany({
+    where: { id: { in: penting.map((n) => n.userId) }, ditutupPada: null, NOT: { email: { endsWith: "@komisio.test" } } },
+    select: { id: true, nama: true, email: true },
+  });
+  await Promise.all(
+    penting.map(async (n) => {
+      const user = users.find((u) => u.id === n.userId);
+      if (!user) return;
+      const res = await fetch(process.env.BREVO_URL || "https://api.brevo.com/v3/smtp/email", {
+        method: "POST",
+        headers: { "api-key": BREVO_API_KEY, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sender: { name: "Komisio", email: EMAIL_PENGIRIM },
+          to: [{ email: user.email, name: user.nama }],
+          subject: n.judul,
+          textContent: `Halo ${user.nama},\n\n${n.isi || n.judul}\n\nBuka di Komisio: ${situs}${n.tautan}\n\nEmail ini dikirim karena kamu punya akun di Komisio.`,
+        }),
+        signal: AbortSignal.timeout(4000),
+      });
+      if (!res.ok) throw new Error("Brevo " + res.status);
+    }),
+  ).catch((err: Error) => console.error("Email gagal:", err.message));
+}
+
+/** Kirim semua notifikasi yang belum diteruskan ke perangkat dan email. Aman dipanggil bersamaan. */
 export async function kirimPush() {
-  if (!kunciPush || !adaBaru) return;
+  if (!(kunciPush || BREVO_API_KEY) || !adaBaru) return;
   const sekarang = new Date();
   const baris = await prisma.notifikasi.updateManyAndReturn({
     where: { dikirimPada: null, dibacaPada: null, createdAt: { gt: new Date(+sekarang - 24 * JAM) } },
@@ -138,9 +171,10 @@ export async function kirimPush() {
   });
   if (!baris.length) return; // tanda tetap menyala: transaksi yang membuatnya bisa saja belum selesai
   adaBaru = false;
-  const langganan = await prisma.langgananPush.findMany({ where: { userId: { in: baris.map((n) => n.userId) } } });
-  await Promise.all(
-    langganan.flatMap((l) =>
+  const langganan = kunciPush ? await prisma.langgananPush.findMany({ where: { userId: { in: baris.map((n) => n.userId) } } }) : [];
+  await Promise.all([
+    kirimEmail(baris),
+    ...langganan.flatMap((l) =>
       baris
         .filter((n) => n.userId === l.userId)
         .map((n) =>
@@ -150,10 +184,10 @@ export async function kirimPush() {
               JSON.stringify({ judul: n.judul, isi: n.isi, tautan: n.tautan }),
               {
                 TTL: 24 * 60 * 60,
-                timeout: 8000,
+                timeout: 4000,
                 vapidDetails: {
                   subject: process.env.VAPID_SUBJECT || "https://komisio-its.web.app",
-                  publicKey: kunciPush,
+                  publicKey: kunciPush!,
                   privateKey: VAPID_PRIVATE_KEY!,
                 },
               },
@@ -166,5 +200,5 @@ export async function kirimPush() {
             }),
         ),
     ),
-  );
+  ]);
 }

@@ -57,14 +57,30 @@ async function nyalakan(kunciPush) {
     );
   await navigator.serviceWorker.register("/sw.js");
   const { pushManager } = await navigator.serviceWorker.ready;
-  const sub =
-    (await pushManager.getSubscription()) ??
-    (await pushManager.subscribe({
-      userVisibleOnly: true,
-      applicationServerKey: kunciPush,
-    }));
-  await request("notifikasi/push", { method: "POST", body: sub.toJSON() });
+  // Di browser yang baru dipasang, layanan push bisa butuh puluhan detik untuk mendaftar.
+  const sub = await Promise.race([
+    pushManager.getSubscription().then(
+      (ada) =>
+        ada ??
+        pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: kunciPush,
+        }),
+    ),
+    new Promise((_, gagal) =>
+      setTimeout(
+        () =>
+          gagal(
+            new Error("Layanan notifikasi browser belum menjawab. Coba lagi."),
+          ),
+        90000,
+      ),
+    ),
+  ]);
+  await simpan(sub);
 }
+const simpan = (sub) =>
+  request("notifikasi/push", { method: "POST", body: sub.toJSON() });
 
 /** Lepas browser ini dari akun. Dipanggil juga saat keluar, supaya pengguna berikutnya tidak menerima kabarmu. */
 export async function matikanPush() {
@@ -82,10 +98,14 @@ function Perangkat({ kunciPush }) {
   const [status, setStatus] = useState({});
   useEffect(() => {
     if (didukung)
-      langganan().then(
-        (sub) => setNyala(!!sub && Notification.permission === "granted"),
-        () => setNyala(false),
-      );
+      langganan()
+        .then(async (sub) => {
+          const ada = !!sub && Notification.permission === "granted";
+          // Server bisa belum tahu kalau halaman ditutup di tengah pendaftaran.
+          if (ada) await simpan(sub);
+          setNyala(ada);
+        })
+        .catch(() => setNyala(false));
   }, []);
   if (!kunciPush) return null;
   if (!didukung)
@@ -111,7 +131,9 @@ function Perangkat({ kunciPush }) {
       <div>
         <h2>Notifikasi di perangkat ini</h2>
         <p>
-          {nyala
+          {status.busy && !nyala
+            ? "Mendaftarkan perangkat ini. Pertama kali bisa sampai satu menit."
+            : nyala
             ? "Menyala. Kabar pesanan masuk walaupun Komisio ditutup."
             : "Terima kabar pesanan dan batas waktu walaupun Komisio ditutup."}
         </p>
