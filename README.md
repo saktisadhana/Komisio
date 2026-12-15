@@ -4,12 +4,12 @@
 
 Institut Teknologi Sepuluh Nopember · Kelompok 10
 
-| Nama | NRP | Nama dalam pembagian tugas |
-| --- | --- | --- |
-| Naoval James Osamah | 5027251092 | Naoval |
-| Bambang Nasarillah K | 5027251110 | Nasar |
-| Putu Putra Sakti Sadhana | 5027251101 | Sakti |
-| Daffa Rifqi As Shidiq | 5027251038 | Dappa |
+| Nama | NRP |
+| --- | --- |
+| Naoval James Osamah | 5027251092 |
+| Bambang Nasarillah K | 5027251110 |
+| Putu Putra Sakti Sadhana | 5027251101 |
+| Daffa Rifqi As Shidiq | 5027251038 |
 
 Komisio adalah aplikasi web untuk mengelola pesanan komisi gambar dari pengajuan brief sampai penyerahan file final. Pembeli mengikuti progres, memberi masukan, dan menyetujui setiap tahap. Artis mengelola listing, slot, pengerjaan, serta pembayaran dalam satu aplikasi.
 
