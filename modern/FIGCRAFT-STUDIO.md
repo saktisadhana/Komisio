@@ -1,6 +1,6 @@
 # Studio gambar Komisio
 
-Pengembangan pada cabang `codex/dappa-studio`, berdasarkan Komisio `fe0ebaa`.
+Pengembangan pada cabang `dappa/studio-gambar`, berdasarkan Komisio `fe0ebaa`.
 Ruang lingkup yang disepakati: studio gambar untuk komisi, dengan tata letak
 mengacu pada [Figcraft](https://github.com/storytold/figcraft). Implementasi
 tambahan dibuat untuk mesin Canvas 2D Komisio yang sudah ada.
